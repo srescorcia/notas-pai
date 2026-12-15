@@ -391,6 +391,8 @@ table.gt td.cl{padding-left:1px;padding-right:1px}
 .review .row{display:flex;gap:10px;margin-top:14px}
 body.proj .av{display:none}
 .av.ph{display:inline-block;border-style:dashed;border-color:var(--ctl-line)}
+table.m td.attc,table.m th.attc{font-size:.8em;white-space:nowrap;text-align:left;padding-left:10px}
+table.m td.attc .hot{color:var(--bad);font-weight:600} table.m td.attc .warm{font-weight:600}
 </style>
 </head>
 <body>
@@ -621,7 +623,7 @@ function parseWorkbook(wb, fileName){
 }
 
 /* ---------- estado ---------- */
-const VERSION = "2.5 · 15-12-2026";
+const VERSION = "2.6 · 15-12-2026";
 const isMobile = () => window.innerWidth < 720;
 const S = {
   data: load("data", null),
@@ -1100,7 +1102,7 @@ function menuEl(){
     h("p", null, h("b", null, "Hablar con un alumno"), ": pestaña Alumno → «Modo alumno». Desaparece todo lo demás (otros alumnos, notas de claustro, media del grupo) hasta que mantengas pulsado medio segundo el botón «Salir»."),
     h("p", null, h("b", null, "Preparar la junta"), ": pestaña Clase, ordenada por suspensos. Toca una fila para ver criterios y comentarios. «PDF junta» genera la portada y una página por alumno."),
     h("p", null, h("b", null, "Comparar trimestres"), ": carga el export del periodo nuevo sin borrar el anterior. Activa «Comparar con el periodo anterior» en este menú y la ficha enseñará la nota anterior junto a la actual."),
-    h("p", null, "Rojo: suspenso. Verde: excelente. M / N: actitud «debe mejorar» / «negativa». Cursiva: nota calculada con la suma de criterios."));
+    h("p", null, "Rojo: suspenso. Verde: excelente. Cursiva: nota calculada con la suma de criterios. La columna Actitud cuenta en cuántas asignaturas es «negativa» o «debe mejorar»; al abrir la fila se ve en cuáles."));
   let armed = false;
   const del = h("button", { class: "btn ghost", onclick: () => {
     if (!armed) { armed = true; del.textContent = "Pulsa otra vez para borrar todo"; return; }
@@ -1545,7 +1547,7 @@ function renderClase(main){
   ));
   if (!S.proj) main.append(h("p", { class: "rules" }, crit
     ? "Nivel sobre 8 en cada criterio (A–D); en granate, por debajo de " + S.set.threshold + "; el guion, sin evaluar. M / N: actitud «debe mejorar» / «negativa». Toca una fila para ver comentarios."
-    : "Nota global de cada asignatura. Rojo: suspenso. Verde: excelente. M / N: actitud «debe mejorar» / «negativa». Toca una fila para ver criterios y comentarios."));
+    : "Nota global de cada asignatura. Rojo: suspenso. Verde: excelente. Toca una fila para ver criterios, actitud y comentarios."));
 
   const ncol = subs.length + (crit ? 3 : 5);
   const subjTip = (k) => {
@@ -1558,7 +1560,7 @@ function renderClase(main){
       ? h("th", { class: "subjh", title: subjTip(k) }, h("span", { class: "nm" }, S.data.subjectNames[k]),
           h("div", { class: "letters" }, Array.from({ length: 4 }, (_, i) => h("span", null, String.fromCharCode(65 + i)))))
       : h("th", { class: "subjc", title: subjTip(k) }, code(k))),
-    crit ? h("th", null, "Observaciones") : [h("th", { class: "subjc", title: "Suspensos" }, "Susp."), h("th", { class: "subjc", title: "Excelentes" }, "Exc."), h("th", { class: "subjc", title: "Criterios por debajo de " + S.set.threshold }, "Bajos")]
+    crit ? h("th", null, "Observaciones") : [h("th", { class: "subjc", title: "Suspensos" }, "Susp."), h("th", { class: "subjc", title: "Excelentes" }, "Exc."), h("th", { class: "attc" }, "Actitud")]
   ));
   const tbody = h("tbody");
   const subSus = subs.map(() => 0);
@@ -1579,12 +1581,12 @@ function renderClase(main){
         const c = S.data.classes[g.cls];
         return crit
           ? h("td", { title: cellTip(g, c) }, h("span", { class: "cell" }, tiles(g, c), attMark(g), g.com ? h("span", { class: "cmt", title: "Tiene comentario" }) : null))
-          : h("td", { class: "gc", title: cellTip(g, c) }, gradeChip(g), attMark(g));
+          : h("td", { class: "gc", title: cellTip(g, c) }, gradeChip(g));
       }),
       crit ? h("td", { class: "obs" + (x.alert ? " hot" : ""), title: x.obs.join(" · ") }, x.obs.join(" · ") || "")
         : [h("td", { class: "cnt" + (x.sus.length ? " hot" : "") }, String(x.sus.length)),
            h("td", { class: "cnt" + (x.exc.length ? " has" : "") }, String(x.exc.length)),
-           h("td", { class: "cnt" + (x.lows.length ? " has" : "") }, String(x.lows.length))]
+           h("td", { class: "attc" }, x.ne.length ? h("span", { class: "hot" }, x.ne.length + (x.ne.length === 1 ? " negativa" : " negativas")) : null, x.ne.length && x.dm.length ? " · " : null, x.dm.length ? h("span", { class: "warm" }, x.dm.length + " a mejorar") : null)]
     );
     tbody.append(tr);
     if (isOpen) tbody.append(h("tr", { class: "detail" }, h("td", { colspan: String(ncol) }, detailPanel(s, x))));
