@@ -1,9 +1,9 @@
 // Visor de notas PAI: funciona sin conexión.
 // La página se pide primero a la red (para recibir mejoras) y, si no hay, se usa la copia guardada.
 // Las librerías de Excel y PDF no cambian: se sirven de la copia guardada.
-const CACHE = "notas-pai-v2";
+const CACHE = "notas-pai-v3";
 const FILES = ["./", "index.html", "xlsx.js", "jspdf.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
-const STATIC = /\/(xlsx|jspdf)\.js$|\.png$/;
+const STATIC = /\/(xlsx|jspdf|pdf\.min|pdf\.worker\.min)\.js$|\.png$/;
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", (e) => {

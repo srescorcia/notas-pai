@@ -376,6 +376,21 @@ table.gt th.gah{text-align:left;padding-left:6px}
 table.gt td.cl{padding-left:1px;padding-right:1px}
 
 .diag textarea{width:100%;min-height:180px;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--ctl-line);border-radius:6px;background:var(--bg);padding:8px;white-space:pre;overflow:auto}
+
+/* ===== v2.4: fotos ===== */
+.av{width:1.55em;height:1.55em;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:7px;flex:none;border:1px solid var(--line)}
+.sname .av{margin-top:-2px}
+.av.big{width:64px;height:64px;margin:0}
+.fhead{position:relative}
+.fhead .av.big{float:right;margin:0 0 6px 12px}
+.review{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px 20px;max-width:980px;margin:0 auto}
+.review h2{font:700 1.4em var(--serif);margin:0 0 6px}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:14px 8px;margin:14px 0}
+.rgrid figure{margin:0;text-align:center}
+.rgrid figcaption{font-size:.82em;margin-top:4px;line-height:1.25}
+.review .row{display:flex;gap:10px;margin-top:14px}
+body.proj .av{display:none}
+.av.ph{display:inline-block;border-style:dashed;border-color:var(--ctl-line)}
 </style>
 </head>
 <body>
@@ -389,6 +404,7 @@ table.gt td.cl{padding-left:1px;padding-right:1px}
 <main id="main"></main>
 <input type="file" id="file" accept=".xlsx,.xls,.csv" multiple hidden>
 <input type="file" id="bfile" accept=".json,application/json" hidden>
+<input type="file" id="pfile" accept=".pdf,application/pdf" hidden>
 <script>
 
 (function(){
@@ -605,7 +621,7 @@ function parseWorkbook(wb, fileName){
 }
 
 /* ---------- estado ---------- */
-const VERSION = "2.3 · 15-12-2026";
+const VERSION = "2.4 · 15-12-2026";
 const isMobile = () => window.innerWidth < 720;
 const S = {
   data: load("data", null),
@@ -614,7 +630,7 @@ const S = {
   pacts: load("pacts", {}),
   pactDates: load("pactDates", {}),
   set: Object.assign({ threshold: 4, lowRule: 3, attRule: 2, nameMode: "full", group: null, sort: "lista", studentMode: false, lockedSid: null,
-    sortSubj: "asig", theme: "auto", claseMode: "notas", showGroup: true, showPrev: false }, load("settings", {})),
+    sortSubj: "asig", theme: "auto", claseMode: "notas", showGroup: true, showPrev: false, showPhotos: true }, load("settings", {})),
   tab: "clase", current: null, open: null, q: "", proj: false, menu: false, openCards: {}
 };
 if (!["lista", "suspensos", "bajo", "actitud"].includes(S.set.sort)) S.set.sort = "lista";
@@ -1060,6 +1076,14 @@ function menuEl(){
     h("label", null, "Comparar con el periodo anterior", h("input", { type: "checkbox", checked: S.set.showPrev, onchange: (e) => { S.set.showPrev = e.target.checked; saveSet(); renderMain(); } })),
     h("label", null, "Media del grupo en la ficha (solo profesor)", h("input", { type: "checkbox", checked: S.set.showGroup, onchange: (e) => { S.set.showGroup = e.target.checked; saveSet(); renderMain(); } })));
   if (d && S.tab === "clase") p.append(h("div", { class: "row" }, h("button", { class: "btn quiet", onclick: () => { S.proj = true; S.menu = false; render(); } }, "Modo proyector")));
+  if (d) {
+    const nPh = Object.keys(S.photos || {}).length;
+    p.append(h("h5", null, "Fotos de alumnos"),
+      h("p", null, nPh ? nPh + " fotos guardadas en este dispositivo." : "Carga el PDF de fotos de la clase (recuadros con el nombre debajo). Las fotos se casan por el nombre y no salen de este dispositivo."),
+      h("div", { class: "row" }, h("button", { class: "btn quiet", onclick: () => photoInput.click() }, nPh ? "Cargar otro PDF de fotos" : "Cargar PDF de fotos"),
+        nPh ? h("button", { class: "btn quiet", onclick: () => { S.photos = {}; IDB.del("photos").catch(() => {}); render(); toast("Fotos borradas de este dispositivo."); } }, "Quitar fotos") : null));
+    if (nPh) p.append(h("label", null, "Mostrar fotos (Clase, ficha y PDF de junta)", h("input", { type: "checkbox", checked: S.set.showPhotos, onchange: (e) => { S.set.showPhotos = e.target.checked; saveSet(); renderMain(); } })));
+  }
   p.append(h("h5", null, "Avisos"),
     numSel("threshold", [2, 3, 4, 5, 6], "Marcar en granate los criterios por debajo de"),
     numSel("lowRule", [1, 2, 3, 4, 5, 6], "Resaltar observaciones con criterios marcados ≥"),
@@ -1075,7 +1099,7 @@ function menuEl(){
   let armed = false;
   const del = h("button", { class: "btn ghost", onclick: () => {
     if (!armed) { armed = true; del.textContent = "Pulsa otra vez para borrar todo"; return; }
-    ["data", "notes", "pacts", "pactDates", "pid"].forEach(drop); IDB.del("data").catch(() => {}); IDB.del("periods").catch(() => {});
+    ["data", "notes", "pacts", "pactDates", "pid"].forEach(drop); IDB.del("data").catch(() => {}); IDB.del("periods").catch(() => {}); IDB.del("photos").catch(() => {}); S.photos = {};
     S.data = null; S.periods = {}; S.pid = null; S.notes = {}; S.pacts = {}; S.pactDates = {}; S.set.studentMode = false; saveSet(); IDX = null; S.menu = false; render(); toast("Datos borrados de este navegador.");
   } }, "Borrar todos los datos de este navegador");
   p.append(h("h5", null, "Privacidad"),
@@ -1087,6 +1111,185 @@ function menuEl(){
 }
 document.addEventListener("click", (e) => { if (S.menu && !(e.target.closest && e.target.closest(".menuwrap"))) { S.menu = false; renderTop(); } });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && S.menu) { S.menu = false; renderTop(); const b = document.querySelector(".menubtn"); if (b) b.focus(); } });
+
+
+/* ---------- fotos de alumnos: se leen de un PDF con recuadros y el nombre debajo ---------- */
+S.photos = {}; S.photoReview = null;
+IDB.get("photos").then((p) => { if (p && typeof p === "object") { S.photos = p; if (S.data) render(); } }).catch(() => {});
+const photoInput = document.getElementById("pfile");
+photoInput.addEventListener("change", () => { const f = photoInput.files[0]; photoInput.value = ""; if (f) importPhotos(f); });
+function avatar(s, cls){
+  if (!S.set.showPhotos || S.set.studentMode) return null;
+  if (!S.photos[s.id]) return (!cls && Object.keys(S.photos).length) ? h("span", { class: "av ph", "aria-hidden": "true" }) : null;
+  return h("img", { class: "av" + (cls ? " " + cls : ""), src: S.photos[s.id], alt: "" });
+}
+function loadScript(src){
+  return new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = () => rej(new Error("no se pudo cargar " + src)); document.head.append(s); });
+}
+async function pdfLib(){
+  if (!window.pdfjsLib) await loadScript("pdf.min.js");
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc = "pdf.worker.min.js";
+  return window.pdfjsLib;
+}
+const nameTokens = (t) => norm(t).replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((w) => w.length > 1);
+/* Une los trozos de texto del PDF en etiquetas (un nombre puede venir partido o en dos líneas) */
+function pageLabels(items, vp){
+  const its = items.filter((i) => i.str && i.str.trim()).map((i) => {
+    const p = vp.convertToViewportPoint(i.transform[4], i.transform[5]);
+    const hh = Math.max(4, Math.abs(i.height || i.transform[3] || 10) * vp.scale);
+    return { t: i.str.trim(), x: p[0], y: p[1] - hh, w: Math.max(1, i.width * vp.scale), h: hh };
+  }).sort((a, b) => a.y - b.y || a.x - b.x);
+  const lines = [];
+  for (const it of its) {
+    const L = lines.find((l) => Math.abs(l.y - it.y) < it.h * 0.6 && it.x - (l.x + l.w) < it.h * 1.3 && it.x - (l.x + l.w) > -it.h);
+    if (L) { L.t += " " + it.t; L.w = it.x + it.w - L.x; L.h = Math.max(L.h, it.h); } else lines.push(Object.assign({}, it));
+  }
+  lines.sort((a, b) => a.y - b.y);
+  const labels = [];
+  for (const l of lines) {
+    const up = labels.find((a) => l.y - (a.y + a.h) < a.lh * 0.9 && l.y - (a.y + a.h) > -a.lh * 0.3 && Math.abs((a.x + a.w / 2) - (l.x + l.w / 2)) < Math.max(a.w, l.w) / 2);
+    if (up) { up.t += " " + l.t; const x0 = Math.min(up.x, l.x), x1 = Math.max(up.x + up.w, l.x + l.w); up.x = x0; up.w = x1 - x0; up.h = l.y + l.h - up.y; }
+    else labels.push({ t: l.t, x: l.x, y: l.y, w: l.w, h: l.h, lh: l.h });
+  }
+  return labels;
+}
+function matchLabels(labels, students, taken){
+  const cands = [];
+  labels.forEach((L, li) => {
+    const lt = nameTokens(L.t); if (lt.length < 2 || lt.length > 8) return;
+    for (const s of students) {
+      if (taken[s.id]) continue;
+      const st = new Set(nameTokens(s.first + " " + s.pref + " " + s.last));
+      const common = lt.filter((w) => st.has(w)).length;
+      const score = common / lt.length;
+      if (common >= 2 && score >= 0.6) cands.push({ li, sid: s.id, common, score });
+    }
+  });
+  cands.sort((a, b) => b.score - a.score || b.common - a.common);
+  const usedL = {}, out = [];
+  for (const c of cands) { if (usedL[c.li] || taken[c.sid]) continue; usedL[c.li] = true; taken[c.sid] = true; out.push({ L: labels[c.li], sid: c.sid }); }
+  return out;
+}
+const median = (a) => { if (!a.length) return null; const b = a.slice().sort((x, y) => x - y); return b[Math.floor(b.length / 2)]; };
+function avatarFrom(canvas, sx, sy, side){
+  const c = document.createElement("canvas"); c.width = c.height = 112; const g = c.getContext("2d");
+  g.fillStyle = "#fff"; g.fillRect(0, 0, 112, 112);
+  g.save(); g.beginPath(); g.arc(56, 56, 56, 0, Math.PI * 2); g.clip();
+  g.drawImage(canvas, sx, sy, side, side, 0, 0, 112, 112); g.restore();
+  return c.toDataURL("image/jpeg", 0.86);
+}
+/* Rectángulos exactos de las imágenes incrustadas en la página (las fotos), en píxeles del lienzo */
+async function pageImageRects(page, vp, lib){
+  const O = lib.OPS, rects = [];
+  try {
+    const ops = await page.getOperatorList();
+    const mul = (a, b) => [a[0] * b[0] + a[2] * b[1], a[1] * b[0] + a[3] * b[1], a[0] * b[2] + a[2] * b[3], a[1] * b[2] + a[3] * b[3], a[0] * b[4] + a[2] * b[5] + a[4], a[1] * b[4] + a[3] * b[5] + a[5]];
+    let ctm = [1, 0, 0, 1, 0, 0]; const stack = [];
+    const imgOps = new Set([O.paintImageXObject, O.paintJpegXObject, O.paintInlineImageXObject, O.paintImageXObjectRepeat].filter((v) => v != null));
+    for (let i = 0; i < ops.fnArray.length; i++) {
+      const fn = ops.fnArray[i], a = ops.argsArray[i];
+      if (fn === O.save) stack.push(ctm);
+      else if (fn === O.restore) { if (stack.length) ctm = stack.pop(); }
+      else if (fn === O.transform) ctm = mul(ctm, a);
+      else if (fn === O.paintFormXObjectBegin) { stack.push(ctm); if (a && a[0]) ctm = mul(ctm, a[0]); }
+      else if (fn === O.paintFormXObjectEnd) { if (stack.length) ctm = stack.pop(); }
+      else if (imgOps.has(fn)) {
+        const pts = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([u, v]) => vp.convertToViewportPoint(ctm[0] * u + ctm[2] * v + ctm[4], ctm[1] * u + ctm[3] * v + ctm[5]));
+        const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
+        const r = { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
+        if (r.w > 30 && r.h > 30 && r.w < vp.width * 0.6 && r.h < vp.height * 0.6) rects.push(r);
+      }
+    }
+  } catch (e) {}
+  return rects;
+}
+/* Recorta el recuadro que hay justo encima de la etiqueta; devuelve null si está vacío */
+function cropAbove(ctx, W, H, L, colPitch, rowPitch){
+  const cx = L.x + L.w / 2, bottom = Math.round(L.y - 2);
+  const bw = Math.round(colPitch * 0.96), bh = Math.round(Math.max(bw * 0.6, Math.min(rowPitch - L.h - 4, bw * 1.7)));
+  const x0 = Math.max(0, Math.round(cx - bw / 2)), y0 = Math.max(0, bottom - bh);
+  const w = Math.min(W - x0, bw), hh = bottom - y0;
+  if (w < 20 || hh < 20) return null;
+  const px = ctx.getImageData(x0, y0, w, hh).data;
+  const ink = (x, y) => { const i = (y * w + x) * 4; return px[i] < 250 || px[i + 1] < 250 || px[i + 2] < 250; };
+  const colFrac = (x, ya, yb) => { let n = 0; for (let y = ya; y < yb; y++) if (ink(x, y)) n++; return n / Math.max(1, yb - ya); };
+  const rowFrac = (y, xa, xb) => { let n = 0; for (let x = xa; x < xb; x++) if (ink(x, y)) n++; return n / Math.max(1, xb - xa); };
+  /* filas: desde abajo, salta el blanco y toma el bloque continuo con tinta en la franja central */
+  const ca = Math.round(w * 0.4), cb = Math.round(w * 0.6);
+  let yb = hh - 1; while (yb > 0 && rowFrac(yb, ca, cb) < 0.3) yb--;
+  let ya = yb, gap = 0;
+  for (let y = yb; y >= 0; y--) { if (rowFrac(y, ca, cb) >= 0.3) { ya = y; gap = 0; } else if (++gap > 3) break; }
+  if (yb - ya < hh * 0.2) return null;
+  /* columnas: desde el centro hacia fuera */
+  const mid = Math.round(w / 2); let xa = mid, xb = mid; gap = 0;
+  for (let x = mid; x >= 0; x--) { if (colFrac(x, ya, yb) >= 0.3) { xa = x; gap = 0; } else if (++gap > 3) break; }
+  gap = 0;
+  for (let x = mid; x < w; x++) { if (colFrac(x, ya, yb) >= 0.3) { xb = x; gap = 0; } else if (++gap > 3) break; }
+  const rw = xb - xa, rh = yb - ya;
+  if (rw < bw * 0.25 || rh < bw * 0.25) return null;
+  const side = Math.min(rw, rh), sx = x0 + xa + (rw - side) / 2, sy = y0 + ya + (rh - side) * 0.12;
+  return avatarFrom(ctx.canvas, sx, sy, side);
+}
+async function importPhotos(file){
+  if (!S.data) { toast("Carga primero el archivo de notas: las fotos se casan con sus alumnos por el nombre."); return; }
+  S.menu = false; renderTop(); toast("Leyendo el PDF de fotos…", 20000);
+  try {
+    const lib = await pdfLib();
+    const pdf = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+    const students = Object.values(S.data.students), taken = {}, found = {}, empty = [];
+    let nLabels = 0;
+    for (let n = 1; n <= pdf.numPages; n++) {
+      const page = await pdf.getPage(n);
+      const vp = page.getViewport({ scale: 2 });
+      const labels = pageLabels((await page.getTextContent()).items, vp);
+      const ms = matchLabels(labels, students, taken);
+      if (!ms.length) continue;
+      nLabels += ms.length;
+      const canvas = document.createElement("canvas"); canvas.width = Math.ceil(vp.width); canvas.height = Math.ceil(vp.height);
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      await page.render({ canvasContext: ctx, viewport: vp }).promise;
+      /* paso de la rejilla: distancias entre etiquetas vecinas */
+      const rows = [];
+      ms.slice().sort((a, b) => a.L.y - b.L.y).forEach((m) => { const r = rows.find((q) => Math.abs(q.y - m.L.y) < m.L.lh * 2.5); if (r) r.ms.push(m); else rows.push({ y: m.L.y, ms: [m] }); });
+      const dx = []; rows.forEach((r) => { const xs = r.ms.map((m) => m.L.x + m.L.w / 2).sort((a, b) => a - b); for (let i = 1; i < xs.length; i++) dx.push(xs[i] - xs[i - 1]); });
+      const dy = []; for (let i = 1; i < rows.length; i++) dy.push(rows[i].y - rows[i - 1].y);
+      let colPitch = median(dx.filter((v) => v > 20)), rowPitch = median(dy.filter((v) => v > 20));
+      if (!colPitch && !rowPitch) { colPitch = canvas.width / 5; rowPitch = colPitch * 1.4; }
+      if (!colPitch) colPitch = rowPitch * 0.75; if (!rowPitch) rowPitch = colPitch * 1.45;
+      const rects = await pageImageRects(page, vp, lib);
+      for (const m of ms) {
+        let url = null;
+        if (rects.length >= Math.max(1, ms.length * 0.4)) {
+          /* la foto es la imagen más cercana por encima del nombre, en su misma columna */
+          const cx = m.L.x + m.L.w / 2;
+          const c = rects.filter((r) => Math.abs(r.x + r.w / 2 - cx) < r.w * 0.6 && r.y + r.h <= m.L.y + m.L.lh && m.L.y - (r.y + r.h) < rowPitch * 0.6)
+            .sort((a, b) => (m.L.y - (a.y + a.h)) - (m.L.y - (b.y + b.h)))[0];
+          if (c) { const side = Math.min(c.w, c.h); url = avatarFrom(canvas, c.x + (c.w - side) / 2, c.y + (c.h - side) * 0.12, side); }
+        } else url = cropAbove(ctx, canvas.width, canvas.height, m.L, colPitch, rowPitch);
+        if (url) found[m.sid] = url; else empty.push(m.sid);
+      }
+    }
+    document.querySelectorAll(".toast").forEach((o) => o.remove());
+    if (!nLabels) { toast("No he encontrado en el PDF ningún nombre que coincida con los alumnos cargados. ¿El PDF lleva los nombres como texto (no como imagen)?", 9000); return; }
+    S.photoReview = { found, empty, file: file.name }; S.tab = "clase"; render(); window.scrollTo(0, 0);
+  } catch (e) { toast("No he podido leer el PDF de fotos: " + (e && e.message ? e.message : e), 8000); }
+}
+function photoReviewEl(){
+  const R = S.photoReview, d = S.data;
+  const ids = Object.keys(R.found).sort((a, b) => cmpName(d.students[a], d.students[b]));
+  const groupsIn = new Set(ids.concat(R.empty).map((id) => d.students[id].group));
+  const missing = Object.values(d.students).filter((s) => groupsIn.has(s.group) && !R.found[s.id] && !R.empty.includes(s.id)).sort(cmpName);
+  return h("div", { class: "review" },
+    h("h2", null, "Fotos encontradas: " + ids.length),
+    h("p", null, "Comprueba que cada cara corresponde a su nombre antes de guardar. Las fotos se quedan solo en este dispositivo."),
+    h("div", { class: "rgrid" }, ids.map((id) => h("figure", null, h("img", { class: "av big", src: R.found[id], alt: "" }), h("figcaption", null, displayName(d.students[id]))))),
+    R.empty.length ? h("p", null, h("b", null, "Recuadro vacío en el PDF: "), R.empty.map((id) => displayName(d.students[id])).join(" · ")) : null,
+    missing.length ? h("p", null, h("b", null, "No localizados en el PDF: "), missing.map(displayName).join(" · ")) : null,
+    h("div", { class: "row" },
+      h("button", { class: "btn", onclick: () => { Object.assign(S.photos, R.found); S.set.showPhotos = true; saveSet(); S.photoReview = null; IDB.set("photos", S.photos).then(() => toast("Fotos guardadas en este dispositivo."), () => toast("No se han podido guardar las fotos en este navegador.")); render(); } }, "Guardar fotos"),
+      h("button", { class: "btn quiet", onclick: () => { S.photoReview = null; render(); } }, "Descartar")));
+}
 
 /* ---------- PDF para la junta de evaluación ---------- */
 const DL_WEB = { async save({ filename, data }){
@@ -1117,7 +1320,7 @@ function juntaModel(){
           crit: (r && r.kind === "cat") || g.crit.every((v) => v == null) ? [] : g.crit,
           att: g.att, attFull: g.att ? ATT[g.att].full : "" };
       }
-      return { no: IDX.list[s.id], name: displayName(s), full: S.set.nameMode === "full" ? fullName(s) : displayName(s), rows };
+      return { no: IDX.list[s.id], photo: (S.set.showPhotos && S.photos[s.id]) || null, name: displayName(s), full: S.set.nameMode === "full" ? fullName(s) : displayName(s), rows };
     })
   };
 }
@@ -1248,8 +1451,8 @@ function buildJuntaPDF(JsPDF, M){
   M.students.forEach((st, si) => {
     doc.addPage("a4", "landscape");
     const s = nSus(st), e = nExc(st);
-    font("times", "bold", 22); ink(C.ink); doc.text(fit(st.full, 170), MX, 18);
-    font("helvetica", "normal", 10); ink(C.muted); doc.text(T(M.group + "  ·  nº " + (st.no || "–") + "  ·  " + M.period), MX, 25);
+    font("times", "bold", 22); ink(C.ink); const px = st.photo ? 21 : 0; if (st.photo) { try { doc.addImage(st.photo, "JPEG", MX, 7.5, 18, 18); } catch (e) {} } doc.text(fit(st.full, 170 - px), MX + px, 18);
+    font("helvetica", "normal", 10); ink(C.muted); doc.text(T(M.group + "  ·  nº " + (st.no || "–") + "  ·  " + M.period), MX + px, 25);
     const bx = W - MX;
     font("helvetica", "bold", 24); ink(e ? C.excInk : C.line2); doc.text(String(e), bx - 2, 19, { align: "right" });
     font("helvetica", "normal", 8.5); ink(C.muted); doc.text(e === 1 ? "excelente" : "excelentes", bx - 2, 24.5, { align: "right" });
@@ -1364,7 +1567,7 @@ function renderClase(main){
     const tr = h("tr", { class: "row" + zebra + (isOpen ? " open" : ""), tabindex: "0", "aria-expanded": isOpen ? "true" : "false",
       onclick: toggle, onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } } },
       h("td", { class: "no" }, String(IDX.list[s.id] || "")),
-      h("td", { class: "sn" }, h("span", { class: "sname" }, displayName(s))),
+      h("td", { class: "sn" }, h("span", { class: "sname" }, avatar(s), displayName(s))),
       subs.map((k) => {
         const g = (IDX.by[s.id] || {})[k];
         if (!g) return h("td", { class: "gc muted" }, "");
@@ -1529,7 +1732,7 @@ function fichaEl(s){
     return det;
   });
   return h("article", { class: "ficha" },
-    h("div", { class: "fhead" }, h("h2", null, S.set.nameMode === "full" ? fullName(s) : displayName(s)),
+    h("div", { class: "fhead" }, avatar(s, "big"), h("h2", null, S.set.nameMode === "full" ? fullName(s) : displayName(s)),
       h("div", { class: "meta" }, s.group + " · nº " + (IDX.list[s.id] || "–") + " · " + periodLabel())),
     globalEl, hl, pact, staffBox,
     h("h3", { class: "sect" }, "Detalle por asignatura"), cards,
@@ -1616,6 +1819,7 @@ function renderMain(){
   const main = document.getElementById("main"); main.replaceChildren();
   if (!S.proj) document.body.style.removeProperty("--fs");
   if (!S.data) return renderEmpty(main);
+  if (S.photoReview && !S.set.studentMode) { main.append(photoReviewEl()); return; }
   if (S.data.demo && !S.set.studentMode && !S.proj) main.append(h("div", { class: "demo" },
     h("span", null, h("b", null, "Datos de ejemplo"), " · alumnos inventados"),
     h("button", { class: "btn quiet", onclick: () => { S.periods = {}; S.data = null; S.pid = null; buildIndex(); persistPeriods(); render(); } }, "Quitar ejemplo")));
