@@ -1,10 +1,15 @@
-// Visor de notas PAI: funciona sin conexión. Primero intenta la red (para recibir mejoras) y si no hay, usa la copia guardada.
-const CACHE = "notas-pai-v1";
-const FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
+// Visor de notas PAI: funciona sin conexión.
+// La página se pide primero a la red (para recibir mejoras) y, si no hay, se usa la copia guardada.
+// Las librerías de Excel y PDF no cambian: se sirven de la copia guardada.
+const CACHE = "notas-pai-v2";
+const FILES = ["./", "index.html", "xlsx.js", "jspdf.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
+const STATIC = /\/(xlsx|jspdf)\.js$|\.png$/;
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", (e) => {
-  if (e.request.method !== "GET" || new URL(e.request.url).origin !== location.origin) return;
-  e.respondWith(fetch(e.request).then((r) => { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); return r; })
-    .catch(() => caches.match(e.request, { ignoreSearch: true }).then((r) => r || caches.match("index.html"))));
+  const url = new URL(e.request.url);
+  if (e.request.method !== "GET" || url.origin !== location.origin) return;
+  const fromNet = () => fetch(e.request).then((r) => { if (r.ok) { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); } return r; });
+  if (STATIC.test(url.pathname)) { e.respondWith(caches.match(e.request, { ignoreSearch: true }).then((r) => r || fromNet())); return; }
+  e.respondWith(fromNet().catch(() => caches.match(e.request, { ignoreSearch: true }).then((r) => r || caches.match("index.html"))));
 });
