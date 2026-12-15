@@ -402,7 +402,7 @@ body.proj .av{display:none}
   <nav class="tabs" id="tabs" role="tablist"></nav>
 </header>
 <main id="main"></main>
-<input type="file" id="file" accept=".xlsx,.xls,.csv" multiple hidden>
+<input type="file" id="file" accept=".xlsx,.xls,.csv,.pdf" multiple hidden>
 <input type="file" id="bfile" accept=".json,application/json" hidden>
 <input type="file" id="pfile" accept=".pdf,application/pdf" hidden>
 <script>
@@ -621,7 +621,7 @@ function parseWorkbook(wb, fileName){
 }
 
 /* ---------- estado ---------- */
-const VERSION = "2.4 · 15-12-2026";
+const VERSION = "2.5 · 15-12-2026";
 const isMobile = () => window.innerWidth < 720;
 const S = {
   data: load("data", null),
@@ -837,6 +837,10 @@ function parseFile(f){
   });
 }
 async function readFiles(files){
+  /* Un PDF es el de fotos: se puede cargar por el mismo sitio que las notas */
+  const pdfs = files.filter((f) => /\.pdf$/i.test(f.name) || f.type === "application/pdf");
+  files = files.filter((f) => !pdfs.includes(f));
+  if (!files.length) { if (pdfs.length) importPhotos(pdfs[0]); return; }
   if (typeof XLSX === "undefined") { toast("No se ha podido cargar el lector de Excel. Recarga la página."); return; }
   const msgs = []; let ok = 0;
   for (const f of files) {
@@ -855,6 +859,7 @@ async function readFiles(files){
     if (!saved) msgs.push("Aviso: este navegador no deja guardar las notas; habrá que cargarlas de nuevo la próxima vez.");
   }
   S.menu = false; render(); toast(msgs.join(" "), 9000);
+  if (pdfs.length && ok) importPhotos(pdfs[0]);
 }
 /* Estructura del archivo sin datos de alumnos, para ajustar el lector */
 function diagText(d){
@@ -1232,7 +1237,7 @@ function cropAbove(ctx, W, H, L, colPitch, rowPitch){
 }
 async function importPhotos(file){
   if (!S.data) { toast("Carga primero el archivo de notas: las fotos se casan con sus alumnos por el nombre."); return; }
-  S.menu = false; renderTop(); toast("Leyendo el PDF de fotos…", 20000);
+  S.menu = false; renderTop(); toast("Leyendo el PDF de fotos…", 30000);
   try {
     const lib = await pdfLib();
     const pdf = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
