@@ -625,7 +625,7 @@ function parseWorkbook(wb, fileName){
 }
 
 /* ---------- estado ---------- */
-const VERSION = "2.8 · 16-12-2026";
+const VERSION = "2.9 · 16-12-2026";
 const isMobile = () => window.innerWidth < 720;
 const S = {
   data: load("data", null),
@@ -769,13 +769,19 @@ function displayName(s){
 function fullName(s){ const f = s.pref || s.first; return (f && s.last) ? f + " " + s.last : (f || s.last || "Alumno " + s.id); }
 function shortSubj(k){ return S.data.subjectNames[k].split(/\s+/).slice(0, 2).join(" ").replace(/\s+(i|y|and|&|de|d')$/i, ""); }
 /* Código corto de asignatura para cabeceras estrechas: el del centro si viene en el ID de clase */
+/* Siglas del centro que no se entienden, sustituidas por un nombre corto más claro */
+const CODE_ALIAS = { ELI: "TE" };
 function code(k){
   if (S.set.codes && S.set.codes[k]) return S.set.codes[k];
-  const K = String(k).replace(/[^A-Za-zÀ-ÿ&]/g, "");
-  if (K.length >= 2 && K.length <= 5) return K.toUpperCase();
-  const n = (S.data.subjectNames[k] || String(k)).replace(/[^A-Za-zÀ-ÿ ]/g, " ");
-  const w = n.split(/\s+/).filter((x) => x.length > 2);
-  return (w.length > 1 ? w.slice(0, 2).map((x) => x.slice(0, 3)).join("") : (w[0] || String(k)).slice(0, 5)).toUpperCase();
+  const K = String(k).replace(/[^A-Za-z\u00C0-\u00FF&]/g, "");
+  let out;
+  if (K.length >= 2 && K.length <= 5) out = K.toUpperCase();
+  else {
+    const n = (S.data.subjectNames[k] || String(k)).replace(/[^A-Za-z\u00C0-\u00FF ]/g, " ");
+    const w = n.split(/\s+/).filter((x) => x.length > 2);
+    out = (w.length > 1 ? w.slice(0, 2).map((x) => x.slice(0, 3)).join("") : (w[0] || String(k)).slice(0, 5)).toUpperCase();
+  }
+  return CODE_ALIAS[out] || out;
 }
 function gradeRank(r){ if (!r) return null; return r.kind === "pai" ? Number(r.label) : ({ NA: 1, AS: 2, AN: 3, AE: 4 }[r.label] || null); }
 function delta(sid, k){
