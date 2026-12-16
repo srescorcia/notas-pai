@@ -400,6 +400,16 @@ table.m th.subjc.ed{cursor:pointer}
 .glob.other{margin-top:-4px}
 .glob.other table.gt caption{font-size:.9em}
 table.m th.sep,table.m td.sep{border-left:2px solid var(--ctl-line)}
+
+/* ===== v2.14: comentarios ===== */
+.comtext{user-select:text;-webkit-user-select:text}
+.comblock + .comblock{margin-top:26px;padding-top:18px;border-top:2px solid var(--granate)}
+.comblock h2{font:700 1.3em var(--serif);margin:0 0 10px}
+.comitem{margin:0 0 14px}
+.comitem h3{font:700 1em var(--serif);margin:0 0 3px}
+.comitem p{margin:0;white-space:pre-wrap;line-height:1.5}
+.aside-nav label select{margin-left:4px}
+@media (max-width:720px){ .tab{font-size:.88em;padding-left:2px;padding-right:2px} }
 </style>
 </head>
 <body>
@@ -630,7 +640,7 @@ function parseWorkbook(wb, fileName){
 }
 
 /* ---------- estado ---------- */
-const VERSION = "2.13 · 16-12-2026";
+const VERSION = "2.14 · 16-12-2026";
 const isMobile = () => window.innerWidth < 720;
 const S = {
   data: load("data", null),
@@ -639,11 +649,11 @@ const S = {
   pacts: load("pacts", {}),
   pactDates: load("pactDates", {}),
   set: Object.assign({ threshold: 4, lowRule: 3, attRule: 2, nameMode: "full", group: null, sort: "lista", studentMode: false, lockedSid: null,
-    sortSubj: "asig", theme: "auto", claseMode: "notas", showGroup: true, showPrev: false, showPhotos: true }, load("settings", {})),
+    sortSubj: "asig", theme: "auto", claseMode: "notas", showGroup: true, showPrev: false, showPhotos: true, comHead: "num", comAll: false }, load("settings", {})),
   tab: "clase", current: null, open: null, q: "", proj: false, menu: false, openCards: {}
 };
 if (!["lista", "suspensos", "bajo", "actitud"].includes(S.set.sort)) S.set.sort = "lista";
-const TABS = [["clase", "Clase"], ["alumno", "Alumno"], ["asignaturas", "Asignaturas"]];
+const TABS = [["clase", "Clase"], ["alumno", "Alumno"], ["comentarios", "Comentarios"], ["asignaturas", "Asignaturas"]];
 { const hs = location.hash.slice(1); S.tab = TABS.some((t) => t[0] === hs) ? hs : (isMobile() ? "alumno" : "clase"); }
 const saveSet = () => save("settings", S.set);
 const isDark = () => {
@@ -1076,7 +1086,7 @@ function renderTop(){
   tabs.hidden = !(d && !lock);
   if (d && !lock) TABS.forEach(([id, label], i) => tabs.append(h("button", { class: "tab", role: "tab", "aria-selected": S.tab === id ? "true" : "false", tabindex: S.tab === id ? "0" : "-1",
     onclick: () => goTab(id),
-    onkeydown: (e) => { if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); goTab(TABS[(i + (e.key === "ArrowRight" ? 1 : 2)) % 3][0]); const n = document.querySelector('.tab[aria-selected="true"]'); if (n) n.focus(); } } }, label)));
+    onkeydown: (e) => { if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); goTab(TABS[(i + (e.key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length][0]); const n = document.querySelector('.tab[aria-selected="true"]'); if (n) n.focus(); } } }, label)));
 }
 function goTab(id){ S.tab = id; S.menu = false; try { history.replaceState(null, "", "#" + id); } catch (e) {} render(); }
 function menuEl(){
@@ -1836,6 +1846,71 @@ document.addEventListener("keydown", (e) => {
   }, { passive: true });
 }
 
+/* ---------- vista: Comentarios (texto seguido para copiar) ---------- */
+function comHeader(s){
+  const m = S.set.comHead;
+  if (m === "none") return "";
+  if (m === "num") return S.set.group + " · nº " + (IDX.list[s.id] || "?");
+  if (m === "ini") { const f = s.pref || s.first; return ((f + " " + s.last).split(/\s+/).filter(Boolean).map((w) => w[0].toUpperCase() + ".").join("")) || ("nº " + IDX.list[s.id]); }
+  return fullName(s);
+}
+function comText(s){
+  const m = IDX.by[s.id] || {}, d = S.data, parts = [];
+  for (const k of d.subjects) {
+    const g = m[k]; if (!g) continue;
+    const c = String(g.com || "").trim();
+    if (!c) continue;
+    parts.push(d.subjectNames[k] + "\n" + c);
+  }
+  return parts;
+}
+function copyText(txt, btn){
+  const ok = () => { const o = btn.textContent; btn.textContent = "Copiado"; setTimeout(() => { btn.textContent = o; }, 1800); };
+  const fallback = () => {
+    const ta = h("textarea", { style: "position:fixed;top:0;left:0;opacity:0" }, txt); document.body.append(ta); ta.focus(); ta.select();
+    let done = false; try { done = document.execCommand("copy"); } catch (e) {}
+    ta.remove(); if (done) ok(); else toast("No se ha podido copiar. Mantén pulsado el texto y elige «Seleccionar todo».", 6000);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok, fallback); else fallback();
+}
+function renderComentarios(main){
+  const list = groupStudents();
+  if (!list.length) { main.append(h("p", { class: "hint" }, "No hay alumnos en este grupo.")); return; }
+  if (!S.current || !list.some((s) => s.id === S.current)) S.current = list[0].id;
+  const all = S.set.comAll;
+  const sel = h("select", { class: "ctl", "aria-label": "Alumno", disabled: all, onchange: (e) => { S.current = e.target.value; renderMain(); } },
+    list.map((t) => h("option", { value: t.id }, (IDX.list[t.id] || "") + ". " + displayName(t))));
+  sel.value = S.current;
+  const head = h("select", { class: "ctl", "aria-label": "Encabezado del texto", onchange: (e) => { S.set.comHead = e.target.value; saveSet(); renderMain(); } },
+    h("option", { value: "num" }, "Encabezado: grupo y nº de lista"), h("option", { value: "ini" }, "Encabezado: iniciales"),
+    h("option", { value: "full" }, "Encabezado: nombre completo"), h("option", { value: "none" }, "Sin encabezado"));
+  head.value = S.set.comHead;
+  main.append(h("div", { class: "aside-nav" },
+    h("button", { class: "btn quiet", disabled: all, onclick: () => { stepStudent(-1); }, "aria-label": "Alumno anterior" }, "‹"),
+    sel,
+    h("button", { class: "btn quiet", disabled: all, onclick: () => { stepStudent(1); }, "aria-label": "Alumno siguiente" }, "›"),
+    h("label", null, h("input", { type: "checkbox", checked: all, onchange: (e) => { S.set.comAll = e.target.checked; saveSet(); renderMain(); } }), "Todo el grupo"),
+    head));
+  const studs = all ? list : list.filter((s) => s.id === S.current);
+  const blocks = studs.map((s) => ({ s, parts: comText(s) }));
+  const txt = blocks.map((b) => {
+    const hd = comHeader(b.s);
+    const body = b.parts.length ? b.parts.join("\n\n") : "(sin comentarios)";
+    return (hd ? hd + "\n\n" : "") + body;
+  }).join("\n\n\n");
+  const nCom = blocks.reduce((a, b) => a + b.parts.length, 0);
+  const btn = h("button", { class: "btn", onclick: (e) => copyText(txt, e.currentTarget) }, all ? "Copiar todo el grupo" : "Copiar texto");
+  main.append(h("div", { class: "strip" },
+    h("span", { class: "hint" }, nCom + (nCom === 1 ? " comentario" : " comentarios") + (all ? " de " + studs.length + " alumnos" : "") + ". Las asignaturas sin comentario no aparecen."),
+    h("span", { style: "flex:1" }), btn));
+  main.append(h("article", { class: "ficha comtext" },
+    blocks.map((b, bi) => h("section", { class: "comblock" },
+      comHeader(b.s) ? h("h2", null, comHeader(b.s)) : null,
+      b.parts.length ? b.parts.map((p) => { const i = p.indexOf("\n"); return h("div", { class: "comitem" }, h("h3", null, p.slice(0, i)), h("p", null, p.slice(i + 1))); })
+        : h("p", { class: "muted" }, "(sin comentarios)")))));
+  if (S.set.comHead === "full") main.append(h("p", { class: "hint", style: "max-width:760px;margin:10px auto 0" }, "El texto copiado lleva nombres. Si lo vas a pegar en otra herramienta, mejor el nº de lista o las iniciales."));
+}
+
 /* ---------- vista: Asignaturas ---------- */
 function renderAsignaturas(main){
   const d = S.data, thr = S.set.threshold;
@@ -1901,6 +1976,7 @@ function renderMain(){
     h("span", null, h("b", null, "Datos de ejemplo"), " · alumnos inventados"),
     h("button", { class: "btn quiet", onclick: () => { S.periods = {}; S.data = null; S.pid = null; buildIndex(); persistPeriods(); render(); } }, "Quitar ejemplo")));
   if (S.tab === "alumno") renderAlumno(main);
+  else if (S.tab === "comentarios") renderComentarios(main);
   else if (S.tab === "asignaturas") renderAsignaturas(main);
   else renderClase(main);
 }
