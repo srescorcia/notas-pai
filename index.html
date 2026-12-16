@@ -395,6 +395,11 @@ table.m td.attc,table.m th.attc{font-size:.8em;white-space:nowrap;text-align:lef
 table.m td.attc .hot{color:var(--bad);font-weight:600} table.m td.attc .warm{font-weight:600}
 table.m th.subjc.ed{cursor:pointer}
 .codeedit{width:5.2em;font:700 1em var(--sans);text-align:center;text-transform:uppercase;border:1px solid var(--ctl-line);border-radius:4px;padding:2px;background:var(--surface)}
+
+/* ===== v2.10: asignaturas no PAI aparte ===== */
+.glob.other{margin-top:-4px}
+.glob.other table.gt caption{font-size:.9em}
+table.m th.sep,table.m td.sep{border-left:2px solid var(--ctl-line)}
 </style>
 </head>
 <body>
@@ -625,7 +630,7 @@ function parseWorkbook(wb, fileName){
 }
 
 /* ---------- estado ---------- */
-const VERSION = "2.9 · 16-12-2026";
+const VERSION = "2.10 · 16-12-2026";
 const isMobile = () => window.innerWidth < 720;
 const S = {
   data: load("data", null),
@@ -739,9 +744,34 @@ function indexBy(d){
   for (const g of d.grades) { const m = by[g.sid] || (by[g.sid] = {}); if (!m[g.key]) m[g.key] = g; else dup++; }
   return { by, dup };
 }
+/* Si los dos exports traen al mismo alumno con identificadores distintos, se unen por nombre (solo si no comparten ninguna clase) */
+function dedupeStudents(d){
+  const byName = {};
+  for (const s of Object.values(d.students)) { const n = norm((s.first || "") + "|" + (s.last || "")).replace(/\s+/g, " ").trim(); if (n.length < 5) continue; (byName[n] || (byName[n] = [])).push(s); }
+  let merged = 0;
+  for (const arr of Object.values(byName)) {
+    if (arr.length < 2) continue;
+    const loose = (x) => !!d.classes[x.group];
+    const cls = new Map(arr.map((x) => [x.id, new Set(d.grades.filter((g) => g.sid === x.id).map((g) => g.cls))]));
+    arr.sort((x, y) => cls.get(y.id).size - cls.get(x.id).size);
+    const gone = new Set();
+    for (let bi = 1; bi < arr.length; bi++) {
+      const b = arr[bi];
+      const a = arr.slice(0, bi).find((x) => !gone.has(x.id) && (x.group === b.group || loose(x) || loose(b)) && ![...cls.get(b.id)].some((c) => cls.get(x.id).has(c)));
+      if (!a) continue;
+      for (const g of d.grades) if (g.sid === b.id) g.sid = a.id;
+      for (const c of cls.get(b.id)) cls.get(a.id).add(c);
+      if (!a.pref) a.pref = b.pref;
+      delete d.students[b.id]; gone.add(b.id); merged++;
+    }
+  }
+  if (merged) regroup(d);
+  return merged;
+}
 function buildIndex(){
-  const d = S.data; IDX = { by: {}, list: {}, dup: 0 }; PREV = null;
+  const d = S.data; IDX = { by: {}, list: {}, dup: 0, hidden: {}, isPai: {} }; PREV = null;
   if (!d) return;
+  if (d._dd !== d.grades.length) { dedupeStudents(d); d._dd = d.grades.length; }
   const ix = indexBy(d); IDX.by = ix.by; IDX.dup = ix.dup;
   const byGroup = {};
   for (const s of Object.values(d.students)) (byGroup[s.group] || (byGroup[s.group] = [])).push(s);
@@ -752,6 +782,9 @@ function buildIndex(){
   const isPai = {};
   for (const g of d.grades) if (!isPai[g.key] && (g.crit.some((v) => v != null) || /^\s*[1-7]\s*$/.test(String(g.fin || "")))) isPai[g.key] = true;
   d.subjects = d.subjects.filter((k) => isPai[k]).concat(d.subjects.filter((k) => !isPai[k]));
+  IDX.isPai = isPai;
+  /* Tutoría nunca lleva nota: no se muestra */
+  for (const k of d.subjects) if (/tutor/i.test(k + " " + (d.subjectNames[k] || ""))) IDX.hidden[k] = true;
   const p = prevData();
   if (p) PREV = { by: indexBy(p).by, label: periodLabelOf(p) };
 }
@@ -797,7 +830,7 @@ function stats(sid){
   const m = IDX.by[sid] || {}; const thr = S.set.threshold;
   const lows = [], dm = [], ne = [], sus = [], exc = [];
   for (const k of S.data.subjects) {
-    const g = m[k]; if (!g) continue;
+    const g = m[k]; if (!g || IDX.hidden[k]) continue;
     const c = S.data.classes[g.cls];
     g.crit.forEach((v, i) => { if (v != null && v < thr) lows.push({ key: k, i, v, lab: c.critLab[i] || String.fromCharCode(65 + i) }); });
     if (g.att === "dm") dm.push(k); if (g.att === "ne") ne.push(k);
@@ -822,7 +855,7 @@ function searched(list){
 function subjectsFor(students){
   const present = new Set();
   for (const s of students) for (const k of Object.keys(IDX.by[s.id] || {})) present.add(k);
-  return S.data.subjects.filter((k) => present.has(k));
+  return S.data.subjects.filter((k) => present.has(k) && !IDX.hidden[k]);
 }
 function toast(msg, ms){ document.querySelectorAll(".toast").forEach((o) => o.remove()); const t = h("div", { class: "toast", role: "status", text: msg }); document.body.append(t); setTimeout(() => t.remove(), ms || 4500); }
 
@@ -1562,6 +1595,7 @@ function renderClase(main){
     ? "Nivel sobre 8 en cada criterio (A–D); en granate, por debajo de " + S.set.threshold + "; el guion, sin evaluar. Toca una fila para ver actitud y comentarios."
     : "Nota global de cada asignatura. Rojo: suspenso. Verde: excelente. Toca una fila para ver criterios, actitud y comentarios; toca la cabecera de una columna para cambiar su nombre corto."));
 
+  const firstOther = subs.find((k) => !IDX.isPai[k]) || null; const sepC = (k) => (k === firstOther && k !== subs[0] ? " sep" : "");
   const ncol = subs.length + (crit ? 3 : 5);
   const subjTip = (k) => {
     const cls = Object.values(S.data.classes).filter((c) => c.key === k && c.group === S.set.group);
@@ -1572,7 +1606,7 @@ function renderClase(main){
     subs.map((k) => crit
       ? h("th", { class: "subjh", title: subjTip(k) }, h("span", { class: "nm" }, S.data.subjectNames[k]),
           h("div", { class: "letters" }, Array.from({ length: 4 }, (_, i) => h("span", null, String.fromCharCode(65 + i)))))
-      : h("th", { class: "subjc ed", title: subjTip(k) + " · toca para cambiar el nombre corto", onclick: (e) => editCode(e.currentTarget, k) }, code(k))),
+      : h("th", { class: "subjc ed" + sepC(k), title: subjTip(k) + " · toca para cambiar el nombre corto", onclick: (e) => editCode(e.currentTarget, k) }, code(k))),
     crit ? h("th", null, "Observaciones") : [h("th", { class: "subjc", title: "Suspensos" }, "Susp."), h("th", { class: "subjc", title: "Excelentes" }, "Exc."), h("th", { class: "attc" }, "Actitud")]
   ));
   const tbody = h("tbody");
@@ -1590,11 +1624,11 @@ function renderClase(main){
       h("td", { class: "sn" }, h("span", { class: "sname" }, avatar(s), displayName(s))),
       subs.map((k) => {
         const g = (IDX.by[s.id] || {})[k];
-        if (!g) return h("td", { class: "gc muted" }, "");
+        if (!g) return h("td", { class: "gc muted" + sepC(k) }, "");
         const c = S.data.classes[g.cls];
         return crit
           ? h("td", { title: cellTip(g, c) }, h("span", { class: "cell" }, tiles(g, c), g.com ? h("span", { class: "cmt", title: "Tiene comentario" }) : null))
-          : h("td", { class: "gc", title: cellTip(g, c) }, gradeChip(g));
+          : h("td", { class: "gc" + sepC(k), title: cellTip(g, c) }, gradeChip(g));
       }),
       crit ? h("td", { class: "obs" + (x.alert ? " hot" : ""), title: x.obs.join(" · ") }, x.obs.join(" · ") || "")
         : [h("td", { class: "cnt" + (x.sus.length ? " hot" : "") }, String(x.sus.length)),
@@ -1607,7 +1641,7 @@ function renderClase(main){
   if (!rows.length) tbody.append(h("tr", null, h("td", { colspan: String(ncol), class: "hint" }, "Ningún alumno coincide con la búsqueda.")));
   if (!crit && rows.length) tbody.append(h("tr", { class: "foot" },
     h("td", { class: "no" }, ""), h("td", { class: "sn" }, "Suspensos por asignatura"),
-    subSus.map((v) => h("td", { class: "cnt" + (v ? " hot" : "") }, String(v))), h("td"), h("td"), h("td")));
+    subSus.map((v, i) => h("td", { class: "cnt" + (v ? " hot" : "") + sepC(subs[i]) }, String(v))), h("td"), h("td"), h("td")));
   const wrapEl = h("div", { class: "mwrap" }, h("table", { class: "m" + (crit ? "" : " notas") }, thead, tbody));
   main.append(wrapEl);
   /* Proyector: baja la letra hasta que la clase entera quepa en pantalla */
@@ -1632,7 +1666,7 @@ function editCode(th, k){
 }
 function detailPanel(s, x){
   const m = IDX.by[s.id] || {};
-  const left = h("div", null, S.data.subjects.filter((k) => m[k]).map((k) => {
+  const left = h("div", null, S.data.subjects.filter((k) => m[k] && !IDX.hidden[k]).map((k) => {
     const g = m[k], c = S.data.classes[g.cls];
     return h("div", { class: "dsub" },
       h("div", null, h("h4", null, gradeChip(g), " ", S.data.subjectNames[k], " ", deltaEl(delta(s.id, k))), c.teachers.length ? h("div", { class: "teach" }, c.teachers.join(", ")) : null),
@@ -1683,7 +1717,8 @@ function renderAlumno(main){
 function fichaEl(s){
   const x = stats(s.id), m = IDX.by[s.id] || {}, d = S.data, staff = !S.set.studentMode, thr = S.set.threshold;
   const showGroup = staff && S.set.showGroup;
-  const keys = d.subjects.filter((k) => m[k]);
+  const keys = d.subjects.filter((k) => m[k] && !IDX.hidden[k]);
+  const paiKeys = keys.filter((k) => IDX.isPai[k]), otherKeys = keys.filter((k) => !IDX.isPai[k]);
   const maxC = Math.max(4, ...keys.map((k) => m[k].crit.length));
   const hasPrev = !!PREV && keys.some((k) => delta(s.id, k));
   const cardKey = (k) => s.id + "|" + k;
@@ -1696,22 +1731,25 @@ function fichaEl(s){
     let smooth = true; try { smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
     window.scrollTo({ top: y, behavior: smooth ? "smooth" : "auto" });
   };
-  const globalEl = keys.length ? h("div", { class: "glob" }, h("table", { class: "gt" },
+  const gtable = (ks, withCrit, caption) => !ks.length ? null : h("div", { class: "glob" + (withCrit ? "" : " other") }, h("table", { class: "gt" },
+    caption ? h("caption", null, caption) : null,
     h("thead", null, h("tr", null, h("th", { scope: "col" }, "Asignatura"),
       h("th", { scope: "col" }, "Nota"),
       hasPrev ? h("th", { scope: "col", title: PREV.label }, "Antes") : null,
-      Array.from({ length: maxC }, (_, i) => h("th", { scope: "col", class: "cl" }, String.fromCharCode(65 + i))),
+      withCrit ? Array.from({ length: maxC }, (_, i) => h("th", { scope: "col", class: "cl" }, String.fromCharCode(65 + i))) : null,
       h("th", { scope: "col", class: "gah" }, "Actitud"))),
-    h("tbody", null, keys.map((k, ci) => {
+    h("tbody", null, ks.map((k) => {
+      const ci = keys.indexOf(k);
       const g = m[k], c = d.classes[g.cls], ts = g.crit.every((v) => v == null) ? [] : tiles(g, c);
       return h("tr", { tabindex: "0", title: "Ver el detalle de " + d.subjectNames[k], onclick: () => jump(ci, k),
         onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); jump(ci, k); } } },
         h("th", { scope: "row" }, d.subjectNames[k]),
         h("td", { class: "gf" }, gradeChip(g)),
         hasPrev ? h("td", { class: "gp" }, deltaEl(delta(s.id, k))) : null,
-        Array.from({ length: maxC }, (_, i) => h("td", { class: "cl" }, ts[i] || null)),
+        withCrit ? Array.from({ length: maxC }, (_, i) => h("td", { class: "cl" }, ts[i] || null)) : null,
         h("td", { class: "ga" + (g.att === "dm" ? " dm" : g.att === "ne" ? " ne" : "") }, g.att ? ATT[g.att].full : ""));
-    })))) : null;
+    }))));
+  const globalEl = [gtable(paiKeys, true, null), gtable(otherKeys, false, paiKeys.length ? "Otras asignaturas" : null)];
 
   /* Lo más alto y dónde hay más margen: pocos criterios, concretos */
   const all = [];
@@ -1796,7 +1834,7 @@ document.addEventListener("keydown", (e) => {
 /* ---------- vista: Asignaturas ---------- */
 function renderAsignaturas(main){
   const d = S.data, thr = S.set.threshold;
-  const rows = Object.values(d.classes).filter((c) => S.set.subjAll || c.group === S.set.group).map((c) => {
+  const rows = Object.values(d.classes).filter((c) => !IDX.hidden[c.key] && (S.set.subjAll || c.group === S.set.group)).map((c) => {
     const gs = d.grades.filter((g) => g.cls === c.id);
     const crit = c.critLab.map((lab, i) => {
       const v = gs.map((g) => g.crit[i]).filter((x) => x != null);
