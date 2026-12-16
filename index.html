@@ -578,7 +578,7 @@ function parseWorkbook(wb, fileName){
       if (r.some((x) => /^(id del alumno|student id)$/i.test(norm(x)))) {
         map = headerMap(r, rows[i + 1] || []);
         block = { title: pendingTitle, classId: null };
-        pendingTitle = null; i++; continue;
+        pendingTitle = null; { const nx = rows[i + 1] || []; if (!(map.sid >= 0 && /^\d+$/.test(nx[map.sid] || ""))) i++; } continue;
       }
       const M = map || DEFAULT_MAP;
       const cls = r[M.cls], sid = r[M.sid];
@@ -630,7 +630,7 @@ function parseWorkbook(wb, fileName){
 }
 
 /* ---------- estado ---------- */
-const VERSION = "2.10 · 16-12-2026";
+const VERSION = "2.11 · 16-12-2026";
 const isMobile = () => window.innerWidth < 720;
 const S = {
   data: load("data", null),
@@ -784,7 +784,7 @@ function buildIndex(){
   d.subjects = d.subjects.filter((k) => isPai[k]).concat(d.subjects.filter((k) => !isPai[k]));
   IDX.isPai = isPai;
   /* Tutoría nunca lleva nota: no se muestra */
-  for (const k of d.subjects) if (/tutor/i.test(k + " " + (d.subjectNames[k] || ""))) IDX.hidden[k] = true;
+  for (const k of d.subjects) if (/tutor/i.test(k + " " + (d.subjectNames[k] || "")) || /^(N:)?TUT/i.test(String(k).replace(/[^A-Za-z:]/g, ""))) IDX.hidden[k] = true;
   const p = prevData();
   if (p) PREV = { by: indexBy(p).by, label: periodLabelOf(p) };
 }
