@@ -393,6 +393,8 @@ body.proj .av{display:none}
 .av.ph{display:inline-block;border-style:dashed;border-color:var(--ctl-line)}
 table.m td.attc,table.m th.attc{font-size:.8em;white-space:nowrap;text-align:left;padding-left:10px}
 table.m td.attc .hot{color:var(--bad);font-weight:600} table.m td.attc .warm{font-weight:600}
+table.m th.subjc.ed{cursor:pointer}
+.codeedit{width:5.2em;font:700 1em var(--sans);text-align:center;text-transform:uppercase;border:1px solid var(--ctl-line);border-radius:4px;padding:2px;background:var(--surface)}
 </style>
 </head>
 <body>
@@ -623,7 +625,7 @@ function parseWorkbook(wb, fileName){
 }
 
 /* ---------- estado ---------- */
-const VERSION = "2.7 · 15-12-2026";
+const VERSION = "2.8 · 16-12-2026";
 const isMobile = () => window.innerWidth < 720;
 const S = {
   data: load("data", null),
@@ -746,6 +748,10 @@ function buildIndex(){
   for (const arr of Object.values(byGroup)) { arr.sort(cmpName); arr.forEach((s, i) => { IDX.list[s.id] = i + 1; }); }
   const gs = groups();
   if (!S.set.group || !gs.includes(S.set.group)) S.set.group = gs[0] || null;
+  /* Orden de columnas: primero las asignaturas PAI (con criterios o nota 1-7), después las demás; dentro de cada bloque, el orden del archivo */
+  const isPai = {};
+  for (const g of d.grades) if (!isPai[g.key] && (g.crit.some((v) => v != null) || /^\s*[1-7]\s*$/.test(String(g.fin || "")))) isPai[g.key] = true;
+  d.subjects = d.subjects.filter((k) => isPai[k]).concat(d.subjects.filter((k) => !isPai[k]));
   const p = prevData();
   if (p) PREV = { by: indexBy(p).by, label: periodLabelOf(p) };
 }
@@ -764,6 +770,7 @@ function fullName(s){ const f = s.pref || s.first; return (f && s.last) ? f + " 
 function shortSubj(k){ return S.data.subjectNames[k].split(/\s+/).slice(0, 2).join(" ").replace(/\s+(i|y|and|&|de|d')$/i, ""); }
 /* Código corto de asignatura para cabeceras estrechas: el del centro si viene en el ID de clase */
 function code(k){
+  if (S.set.codes && S.set.codes[k]) return S.set.codes[k];
   const K = String(k).replace(/[^A-Za-zÀ-ÿ&]/g, "");
   if (K.length >= 2 && K.length <= 5) return K.toUpperCase();
   const n = (S.data.subjectNames[k] || String(k)).replace(/[^A-Za-zÀ-ÿ ]/g, " ");
@@ -1547,7 +1554,7 @@ function renderClase(main){
   ));
   if (!S.proj) main.append(h("p", { class: "rules" }, crit
     ? "Nivel sobre 8 en cada criterio (A–D); en granate, por debajo de " + S.set.threshold + "; el guion, sin evaluar. Toca una fila para ver actitud y comentarios."
-    : "Nota global de cada asignatura. Rojo: suspenso. Verde: excelente. Toca una fila para ver criterios, actitud y comentarios."));
+    : "Nota global de cada asignatura. Rojo: suspenso. Verde: excelente. Toca una fila para ver criterios, actitud y comentarios; toca la cabecera de una columna para cambiar su nombre corto."));
 
   const ncol = subs.length + (crit ? 3 : 5);
   const subjTip = (k) => {
@@ -1559,7 +1566,7 @@ function renderClase(main){
     subs.map((k) => crit
       ? h("th", { class: "subjh", title: subjTip(k) }, h("span", { class: "nm" }, S.data.subjectNames[k]),
           h("div", { class: "letters" }, Array.from({ length: 4 }, (_, i) => h("span", null, String.fromCharCode(65 + i)))))
-      : h("th", { class: "subjc", title: subjTip(k) }, code(k))),
+      : h("th", { class: "subjc ed", title: subjTip(k) + " · toca para cambiar el nombre corto", onclick: (e) => editCode(e.currentTarget, k) }, code(k))),
     crit ? h("th", null, "Observaciones") : [h("th", { class: "subjc", title: "Suspensos" }, "Susp."), h("th", { class: "subjc", title: "Excelentes" }, "Exc."), h("th", { class: "attc" }, "Actitud")]
   ));
   const tbody = h("tbody");
@@ -1602,6 +1609,20 @@ function renderClase(main){
     let fs = 19; document.body.style.setProperty("--fs", fs + "px");
     while (fs > 11 && wrapEl.firstChild.offsetHeight > wrapEl.clientHeight) { fs--; document.body.style.setProperty("--fs", fs + "px"); }
   }
+}
+function editCode(th, k){
+  if (th.querySelector("input")) return;
+  const inp = h("input", { class: "codeedit", value: code(k), maxlength: "8", "aria-label": "Nombre corto de " + S.data.subjectNames[k] });
+  let closed = false;
+  const done = (keep) => {
+    if (closed) return; closed = true;
+    if (keep) { const v = inp.value.trim().toUpperCase(); S.set.codes = S.set.codes || {}; if (v) S.set.codes[k] = v; else delete S.set.codes[k]; saveSet(); }
+    renderMain();
+  };
+  inp.addEventListener("keydown", (e) => { if (e.key === "Enter") done(true); else if (e.key === "Escape") done(false); });
+  inp.addEventListener("blur", () => done(true));
+  inp.addEventListener("click", (e) => e.stopPropagation());
+  th.replaceChildren(inp); inp.focus(); inp.select();
 }
 function detailPanel(s, x){
   const m = IDX.by[s.id] || {};
