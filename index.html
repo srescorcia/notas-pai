@@ -630,7 +630,7 @@ function parseWorkbook(wb, fileName){
 }
 
 /* ---------- estado ---------- */
-const VERSION = "2.12 · 16-12-2026";
+const VERSION = "2.13 · 16-12-2026";
 const isMobile = () => window.innerWidth < 720;
 const S = {
   data: load("data", null),
@@ -1403,8 +1403,8 @@ async function exportJunta(btn){
   } finally { if (btn) { btn.disabled = false; btn.textContent = old; } }
 }
 function buildJuntaPDF(JsPDF, M){
-  const doc = new JsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
-  const W = 297, H = 210, MX = 12;
+  const doc = new JsPDF({ orientation: "landscape", unit: "mm", format: [190.5, 338.67] });
+  const W = 338.67, H = 190.5, MX = 12;
   const C = {
     ink: [34, 30, 31], muted: [118, 112, 113], line: [214, 210, 206], line2: [170, 164, 160],
     granate: [158, 39, 59], sus: [240, 178, 172], exc: [170, 214, 176], susInk: [150, 36, 30], excInk: [32, 104, 52],
@@ -1507,7 +1507,7 @@ function buildJuntaPDF(JsPDF, M){
 
   /* Una página por alumno */
   M.students.forEach((st, si) => {
-    doc.addPage("a4", "landscape");
+    doc.addPage([190.5, 338.67], "landscape");
     const s = nSus(st), e = nExc(st);
     font("times", "bold", 22); ink(C.ink); const px = st.photo ? 21 : 0; if (st.photo) { try { doc.addImage(st.photo, "JPEG", MX, 7.5, 18, 18); } catch (e) {} } doc.text(fit(st.full, 170 - px), MX + px, 18);
     font("helvetica", "normal", 10); ink(C.muted); doc.text(T(M.group + "  ·  nº " + (st.no || "–") + "  ·  " + M.period), MX + px, 25);
