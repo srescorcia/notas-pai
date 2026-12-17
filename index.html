@@ -640,7 +640,7 @@ function parseWorkbook(wb, fileName){
 }
 
 /* ---------- estado ---------- */
-const VERSION = "2.14 · 16-12-2026";
+const VERSION = "2.15 · 17-12-2026";
 const isMobile = () => window.innerWidth < 720;
 const S = {
   data: load("data", null),
@@ -1209,8 +1209,9 @@ function pageLabels(items, vp){
   }).sort((a, b) => a.y - b.y || a.x - b.x);
   const lines = [];
   for (const it of its) {
-    const L = lines.find((l) => Math.abs(l.y - it.y) < it.h * 0.6 && it.x - (l.x + l.w) < it.h * 1.3 && it.x - (l.x + l.w) > -it.h);
-    if (L) { L.t += " " + it.t; L.w = it.x + it.w - L.x; L.h = Math.max(L.h, it.h); } else lines.push(Object.assign({}, it));
+    const L = lines.find((l) => Math.abs(l.y - it.y) < it.h * 0.6 && it.x - (l.x + l.w) < it.h * 0.9 && it.x - (l.x + l.w) > -it.h);
+    /* trozos pegados (letras sueltas) se unen sin espacio; palabras separadas, con espacio */
+    if (L) { const gap = it.x - (L.x + L.w); L.t += (gap > it.h * 0.15 ? " " : "") + it.t; L.w = it.x + it.w - L.x; L.h = Math.max(L.h, it.h); } else lines.push(Object.assign({}, it));
   }
   lines.sort((a, b) => a.y - b.y);
   const labels = [];
@@ -1221,16 +1222,26 @@ function pageLabels(items, vp){
   }
   return labels;
 }
+const compact = (t) => norm(t).replace(/[^a-z0-9]/g, "");
 function matchLabels(labels, students, taken){
   const cands = [];
+  const sinfo = students.map((s) => { const toks = [...new Set(nameTokens(s.first + " " + s.pref + " " + s.last))]; return { s, toks, set: new Set(toks), len: compact(s.first + s.last).length }; });
   labels.forEach((L, li) => {
-    const lt = nameTokens(L.t); if (lt.length < 2 || lt.length > 8) return;
-    for (const s of students) {
-      if (taken[s.id]) continue;
-      const st = new Set(nameTokens(s.first + " " + s.pref + " " + s.last));
-      const common = lt.filter((w) => st.has(w)).length;
-      const score = common / lt.length;
-      if (common >= 2 && score >= 0.6) cands.push({ li, sid: s.id, common, score });
+    const lt = nameTokens(L.t), lc = compact(L.t);
+    if (lc.length < 4 || lt.length > 10) return;
+    for (const si of sinfo) {
+      const s = si.s; if (taken[s.id]) continue;
+      /* 1) por palabras: «Nombre Apellido», «APELLIDO, Nombre»… */
+      const common = lt.filter((w) => si.set.has(w)).length;
+      let score = lt.length ? common / lt.length : 0, hits = common;
+      /* 2) por letras seguidas: nombres partidos en trozos o sin espacios */
+      if (score < 0.6 && lc.length <= si.len * 1.6 + 6) {
+        const inside = si.toks.filter((w) => w.length > 2 && lc.includes(w)).length;
+        const sc2 = inside / Math.max(2, Math.min(si.toks.length, 4));
+        if (inside >= 2 && sc2 > score) { score = Math.min(1, sc2); hits = inside; }
+      }
+      /* a igualdad, gana el alumno del grupo que se está viendo */
+      if (hits >= 2 && score >= 0.5) cands.push({ li, sid: s.id, common: hits, score: score + (s.group === S.set.group ? 0.001 : 0) });
     }
   });
   cands.sort((a, b) => b.score - a.score || b.common - a.common);
@@ -1305,11 +1316,13 @@ async function importPhotos(file){
     const lib = await pdfLib();
     const pdf = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
     const students = Object.values(S.data.students), taken = {}, found = {}, empty = [];
-    let nLabels = 0;
+    let nLabels = 0, nText = 0; const sample = [];
     for (let n = 1; n <= pdf.numPages; n++) {
       const page = await pdf.getPage(n);
       const vp = page.getViewport({ scale: 2 });
-      const labels = pageLabels((await page.getTextContent()).items, vp);
+      const tc = (await page.getTextContent()).items; nText += tc.filter((i) => i.str && i.str.trim()).length;
+      const labels = pageLabels(tc, vp);
+      for (const L of labels) if (sample.length < 14 && compact(L.t).length >= 4) sample.push(L.t);
       const ms = matchLabels(labels, students, taken);
       if (!ms.length) continue;
       nLabels += ms.length;
@@ -1339,12 +1352,27 @@ async function importPhotos(file){
       }
     }
     document.querySelectorAll(".toast").forEach((o) => o.remove());
-    if (!nLabels) { toast("No he encontrado en el PDF ningún nombre que coincida con los alumnos cargados. ¿El PDF lleva los nombres como texto (no como imagen)?", 9000); return; }
+    if (!nLabels) {
+      if (!nText) { toast("Este PDF no tiene texto: los nombres son parte de la imagen (un escaneo o una foto de la orla). Hace falta el PDF original, el que sale del programa con que se hizo la orla.", 12000); return; }
+      S.photoReview = { fail: true, sample, file: file.name }; S.tab = "clase"; render(); window.scrollTo(0, 0); return;
+    }
     S.photoReview = { found, empty, file: file.name }; S.tab = "clase"; render(); window.scrollTo(0, 0);
   } catch (e) { toast("No he podido leer el PDF de fotos: " + (e && e.message ? e.message : e), 8000); }
 }
+function photoFailEl(){
+  const R = S.photoReview;
+  const ex = groupStudents().slice(0, 3).map((s) => s.first + " " + s.last);
+  return h("div", { class: "review" },
+    h("h2", null, "No he podido casar los nombres"),
+    h("p", null, "El PDF tiene texto, pero ninguno coincide con los alumnos cargados. Compara cómo aparecen en un sitio y en otro:"),
+    h("p", null, h("b", null, "En el PDF he leído: "), R.sample.length ? R.sample.join(" · ") : "(nada que parezca un nombre)"),
+    h("p", null, h("b", null, "En las notas cargadas: "), ex.join(" · ")),
+    h("p", { class: "hint" }, "Si en el PDF los nombres salen raros (letras extrañas o símbolos), el PDF guarda el texto de forma que no se puede leer. Si salen bien pero escritos de otra manera, cuéntalo para ajustar el lector. Esta pantalla solo se ve en este dispositivo."),
+    h("div", { class: "row" }, h("button", { class: "btn quiet", onclick: () => { S.photoReview = null; render(); } }, "Cerrar")));
+}
 function photoReviewEl(){
   const R = S.photoReview, d = S.data;
+  if (R.fail) return photoFailEl();
   const ids = Object.keys(R.found).sort((a, b) => cmpName(d.students[a], d.students[b]));
   const groupsIn = new Set(ids.concat(R.empty).map((id) => d.students[id].group));
   const missing = Object.values(d.students).filter((s) => groupsIn.has(s.group) && !R.found[s.id] && !R.empty.includes(s.id)).sort(cmpName);
