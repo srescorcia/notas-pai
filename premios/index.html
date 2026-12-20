@@ -145,6 +145,7 @@ details.more>div{margin-top:6px}
 .cph{margin:0;position:relative;z-index:2;background:#fff;padding:1.6vh 1.6vh 5vh;box-shadow:0 2vh 5vh #0005;transform:rotate(3deg);animation:pop .8s cubic-bezier(.3,1.5,.5,1) both}
 .cph img{display:block;max-width:38vw;max-height:54vh}
 .cph::before{content:"";position:absolute;top:-2.2vh;left:50%;width:16vh;height:4.4vh;margin-left:-8vh;background:#f2b632dd;transform:rotate(-3deg)}
+.endp .cph{transform:rotate(-1.5deg);padding:1.6vh;margin-top:6vh}.endp .cph img{max-width:84vw;max-height:74vh}
 .cph i{position:absolute;right:-4vh;bottom:-3vh;width:14vh}
 @media (prefers-reduced-motion:reduce){.cue2,.pol.mys,.pol.flip,.cph{animation:none}}
 .chk{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
@@ -205,6 +206,7 @@ input[type=checkbox]{width:22px;height:22px;min-height:0;flex:none;accent-color:
     <div><label for="cFooter">Pie del diploma</label><input id="cFooter" data-c="footer"></div>
     <div><label for="cSign">Firma del diploma</label><input id="cSign" data-c="sign"></div>
     <div><label>Foto de clase para la portada (opcional)</label><div class="win"><button class="ph" id="bCover" aria-label="Subir foto de portada">Subir<br>foto</button><button class="x" id="bCoverX" aria-label="Quitar foto de portada" hidden>✕</button></div></div>
+    <div><label>Postal para la diapositiva final (opcional)</label><div class="win"><button class="ph" id="bEnd" aria-label="Subir postal final">Subir<br>postal</button><button class="x" id="bEndX" aria-label="Quitar postal final" hidden>✕</button></div></div>
   </section>
   <div class="status" id="status"></div>
   <details id="clase" hidden><summary id="claseSum">Clase</summary><p class="note">Al cargar la lista se detectan las fotos y los nombres. Corrige aquí cualquier nombre; después, en cada premio basta con escribir o elegir el nombre y la foto se pone sola.</p><div class="ros" id="rosGrid"></div></details>
@@ -265,7 +267,7 @@ norm();
 function mig(){if(S.v!==5){const old=S.awards,N=clone(DEF),has=a=>[...a.winners,...a.places].some(w=>w.name.trim()||w.photo);
  for(const a of N.awards){const o=old.find(q=>q.name===a.name);if(o&&has(o)){a.winners=o.winners;if(o.places.some(w=>w.name.trim()||w.photo))a.places=o.places;a.type=o.type;a.noms=o.noms||''}}
  for(const o of old)if(has(o)&&!N.awards.some(a=>a.name===o.name))N.awards.push(o);
- N.roster=S.roster;for(const k of['title','edition','footer','sign','cover'])if(S[k])N[k]=S[k];S=N;norm();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}}
+ N.roster=S.roster;for(const k of['title','edition','footer','sign','cover','endImg'])if(S[k])N[k]=S[k];S=N;norm();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}}
 mig();
 const key=n=>String(n||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]+/g,' ').split(/\s+/).filter(Boolean).sort().join(' ');
 const findR=n=>{const k=key(n);return k?S.roster.find(r=>key(r.name)===k):null};
@@ -320,6 +322,7 @@ function status(){
 function render(){
  for(const el of document.querySelectorAll('[data-c]'))el.value=S[el.dataset.c]??'';
  $('bCover').innerHTML=S.cover?`<img alt="" src="${esc(S.cover)}">`:'Subir<br>foto';$('bCover').classList.toggle('has',!!S.cover);$('bCoverX').hidden=!S.cover;
+ $('bEnd').innerHTML=S.endImg?`<img alt="" src="${esc(S.endImg)}">`:'Subir<br>postal';$('bEnd').classList.toggle('has',!!S.endImg);$('bEndX').hidden=!S.endImg;
  $('awards').innerHTML=S.awards.map((a,i)=>`<article class="card">
   <div class="hd"><span class="num">${i+1}</span><span class="sp"></span><button data-act="see" data-a="${i}">Ver</button>
    <button data-act="up" data-a="${i}" aria-label="Subir">↑</button><button data-act="down" data-a="${i}" aria-label="Bajar">↓</button><button data-act="del" data-a="${i}" aria-label="Borrar premio">✕</button></div>
@@ -530,8 +533,10 @@ function shrink(src,sx,sy,sw,sh,m=520){const k=Math.min(1,m/Math.max(sw,sh));con
 function setPhoto(d,noUp){const a=S.awards[pend.i];if(pend.pod)a.places[pend.j].photo=d;else{const w=a.winners[pend.j];w.photo=d;if(d&&!noUp&&w.name.trim()){upsert(w.name.trim(),d);renderRos()}}save();render();if($('dlg').open)$('dlg').close()}
 $('dUse').addEventListener('click',()=>{if(sel&&pend)setPhoto(shrink(listCanvas,sel.x,sel.y,sel.w,sel.h))});
 $('dOne').addEventListener('click',()=>$('fOne').click());
-$('fOne').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f||!pend)return;try{const c=await fileToCanvas(f);if(pend.cover){S.cover=shrink(c,0,0,c.width,c.height,1600);save();render();return}setPhoto(shrink(c,0,0,c.width,c.height,pend.pod?1400:520))}catch(err){}});
-$('bCover').addEventListener('click',()=>{pend={cover:true};$('fOne').click()});
+$('fOne').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f||!pend)return;try{const c=await fileToCanvas(f);if(pend.cover){S[pend.cover]=shrink(c,0,0,c.width,c.height,1800);save();render();return}setPhoto(shrink(c,0,0,c.width,c.height,pend.pod?1400:520))}catch(err){}});
+$('bCover').addEventListener('click',()=>{pend={cover:'cover'};$('fOne').click()});
+$('bEnd').addEventListener('click',()=>{pend={cover:'endImg'};$('fOne').click()});
+$('bEndX').addEventListener('click',()=>{S.endImg='';save();render()});
 $('bCoverX').addEventListener('click',()=>{S.cover='';save();render()});
 $('dList').addEventListener('click',()=>{afterList=drawArea;$('fList').click()});
 $('dNo').addEventListener('click',()=>{if(pend)setPhoto('')});
@@ -547,6 +552,7 @@ function show(){
  if(s.t==='cover')h=`<div class="slide cover${S.cover?' hasph':''}">${G}<div class="deco" style="left:2vw;bottom:2vh;width:22vh">${TREE}</div><div class="deco" style="right:3vw;bottom:3vh;width:18vh">${GIFT}</div><div class="deco" style="left:7vw;top:17vh;width:12vh">${MEDAL}</div><div class="deco" style="right:9vw;top:16vh;width:15vh">${HOLLY}</div>
   <div class="blob"><h1>${esc(S.title)}</h1><div class="ribbon">${esc(S.edition)}</div></div>
   ${S.cover?`<figure class="cph"><img alt="" src="${esc(S.cover)}"><i>${HOLLY}</i></figure>`:''}</div>`;
+ else if(s.t==='end'&&S.endImg)h=`<div class="slide cover endp">${G}<figure class="cph"><img alt="" src="${esc(S.endImg)}"><i>${HOLLY}</i></figure></div>`;
  else if(s.t==='end')h=`<div class="slide cover">${G}<div class="deco" style="left:3vw;bottom:3vh;width:18vh">${GIFT}</div><div class="deco" style="right:2vw;bottom:2vh;width:22vh">${TREE}</div><div class="deco" style="right:8vw;top:17vh;width:12vh">${MEDAL}</div>
   <div class="blob"><h1>¡Feliz Navidad!</h1><p>Muchas gracias… y hasta el año que viene</p></div></div>`;
  else if(isPod(S.awards[s.i])){const a=S.awards[s.i],k=+rev,c=k?a.places[k-1]:null;
