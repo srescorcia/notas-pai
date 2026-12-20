@@ -128,6 +128,24 @@ details#clase summary{cursor:pointer;font-weight:800;min-height:32px}
 details.more{border-top:1px dashed #e3d3b5;padding-top:6px}details.more summary{cursor:pointer;font-size:14px;font-weight:800;color:var(--soft);min-height:32px}
 details.more>div{margin-top:6px}
 @media (prefers-reduced-motion:reduce){.cue{animation:none}}
+.solo .cue{display:none}
+.cue2{position:absolute;top:0;left:50%;z-index:6;white-space:nowrap;background:var(--red);color:#fff;font-family:var(--disp);text-transform:uppercase;font-size:clamp(20px,3.6vw,58px);padding:.3em .9em .15em;border-radius:.3em;box-shadow:0 .8vh 2vh #0003;transform:translateX(-50%) rotate(-4deg);animation:cuep 1s ease-in-out infinite alternate}
+@keyframes cuep{to{transform:translateX(-50%) rotate(-4deg) scale(1.07)}}
+.pol.mys .im{background:var(--blob);align-items:end}.pol.mys .im span{font-size:calc(var(--pw,40vh) * .7)}
+.pol.mys{animation:pop .6s cubic-bezier(.3,1.6,.5,1) both,wob 1.4s ease-in-out .6s infinite alternate}
+@keyframes wob{from{rotate:-2deg}to{rotate:2deg}}
+.pol.flip{animation:flip .7s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes flip{from{transform:perspective(1200px) rotateY(92deg) scale(1.08)}}
+.slide.cover{background-color:var(--red);background-image:linear-gradient(#ffffff12 1px,transparent 1px),linear-gradient(90deg,#ffffff12 1px,transparent 1px);background-size:32px 32px}
+.cover .blob{padding:7vh 7vw;box-shadow:0 2vh 5vh #0003}
+.cover .ribbon{background:var(--green)}
+#show .cover.hasph{flex-direction:row;gap:4vw;padding-top:14vh}
+.cover.hasph .blob{padding:5vh 3.5vw;max-width:40vw}.cover.hasph h1{font-size:clamp(36px,6.2vw,110px)}
+.cph{margin:0;position:relative;z-index:2;background:#fff;padding:1.6vh 1.6vh 5vh;box-shadow:0 2vh 5vh #0005;transform:rotate(3deg);animation:pop .8s cubic-bezier(.3,1.5,.5,1) both}
+.cph img{display:block;max-width:38vw;max-height:54vh}
+.cph::before{content:"";position:absolute;top:-2.2vh;left:50%;width:16vh;height:4.4vh;margin-left:-8vh;background:#f2b632dd;transform:rotate(-3deg)}
+.cph i{position:absolute;right:-4vh;bottom:-3vh;width:14vh}
+@media (prefers-reduced-motion:reduce){.cue2,.pol.mys,.pol.flip,.cph{animation:none}}
 .chk{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
 input[type=checkbox]{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--green)}
 .long .blob h1{font-size:clamp(36px,5.6vw,92px)}
@@ -185,6 +203,7 @@ input[type=checkbox]{width:22px;height:22px;min-height:0;flex:none;accent-color:
     <div><label for="cEdition">Edición</label><input id="cEdition" data-c="edition"></div>
     <div><label for="cFooter">Pie del diploma</label><input id="cFooter" data-c="footer"></div>
     <div><label for="cSign">Firma del diploma</label><input id="cSign" data-c="sign"></div>
+    <div><label>Foto de clase para la portada (opcional)</label><div class="win"><button class="ph" id="bCover" aria-label="Subir foto de portada">Subir<br>foto</button><button class="x" id="bCoverX" aria-label="Quitar foto de portada" hidden>✕</button></div></div>
   </section>
   <div class="status" id="status"></div>
   <details id="clase" hidden><summary id="claseSum">Clase</summary><p class="note">Al cargar la lista se detectan las fotos y los nombres. Corrige aquí cualquier nombre; después, en cada premio basta con escribir o elegir el nombre y la foto se pone sola.</p><div class="ros" id="rosGrid"></div></details>
@@ -245,14 +264,14 @@ norm();
 function mig(){if(S.v!==5){const old=S.awards,N=clone(DEF),has=a=>[...a.winners,...a.places].some(w=>w.name.trim()||w.photo);
  for(const a of N.awards){const o=old.find(q=>q.name===a.name);if(o&&has(o)){a.winners=o.winners;if(o.places.some(w=>w.name.trim()||w.photo))a.places=o.places;a.type=o.type;a.noms=o.noms||''}}
  for(const o of old)if(has(o)&&!N.awards.some(a=>a.name===o.name))N.awards.push(o);
- N.roster=S.roster;for(const k of['title','edition','footer','sign'])if(S[k])N[k]=S[k];S=N;norm();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}}
+ N.roster=S.roster;for(const k of['title','edition','footer','sign','cover'])if(S[k])N[k]=S[k];S=N;norm();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}}
 mig();
-const key=n=>String(n||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const key=n=>String(n||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]+/g,' ').split(/\s+/).filter(Boolean).sort().join(' ');
 const findR=n=>{const k=key(n);return k?S.roster.find(r=>key(r.name)===k):null};
 function upsert(n,photo){const m=findR(n);if(m)m.photo=photo;else S.roster.push({name:n,photo})}
 const isPod=a=>a.type==='podio';
 const shown=n=>{n=String(n||'').trim();const i=n.indexOf(',');return i>0?n.slice(i+1).trim()+' '+n.slice(0,i).trim():n};
-const maxRev=a=>isPod(a)?3:1;
+const maxRev=a=>isPod(a)?3:2;
 const PLAB=['Tercer premio','Segundo premio','Primer premio'],PCOL=['#c77b30','#8f9aa3','#f2b632'];
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -299,6 +318,7 @@ function status(){
 }
 function render(){
  for(const el of document.querySelectorAll('[data-c]'))el.value=S[el.dataset.c]??'';
+ $('bCover').innerHTML=S.cover?`<img alt="" src="${esc(S.cover)}">`:'Subir<br>foto';$('bCover').classList.toggle('has',!!S.cover);$('bCoverX').hidden=!S.cover;
  $('awards').innerHTML=S.awards.map((a,i)=>`<article class="card">
   <div class="hd"><span class="num">${i+1}</span><span class="sp"></span><button data-act="see" data-a="${i}">Ver</button>
    <button data-act="up" data-a="${i}" aria-label="Subir">↑</button><button data-act="down" data-a="${i}" aria-label="Bajar">↓</button><button data-act="del" data-a="${i}" aria-label="Borrar premio">✕</button></div>
@@ -509,7 +529,9 @@ function shrink(src,sx,sy,sw,sh,m=520){const k=Math.min(1,m/Math.max(sw,sh));con
 function setPhoto(d,noUp){const a=S.awards[pend.i];if(pend.pod)a.places[pend.j].photo=d;else{const w=a.winners[pend.j];w.photo=d;if(d&&!noUp&&w.name.trim()){upsert(w.name.trim(),d);renderRos()}}save();render();if($('dlg').open)$('dlg').close()}
 $('dUse').addEventListener('click',()=>{if(sel&&pend)setPhoto(shrink(listCanvas,sel.x,sel.y,sel.w,sel.h))});
 $('dOne').addEventListener('click',()=>$('fOne').click());
-$('fOne').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f||!pend)return;try{const c=await fileToCanvas(f);setPhoto(shrink(c,0,0,c.width,c.height,pend.pod?1400:520))}catch(err){}});
+$('fOne').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f||!pend)return;try{const c=await fileToCanvas(f);if(pend.cover){S.cover=shrink(c,0,0,c.width,c.height,1600);save();render();return}setPhoto(shrink(c,0,0,c.width,c.height,pend.pod?1400:520))}catch(err){}});
+$('bCover').addEventListener('click',()=>{pend={cover:true};$('fOne').click()});
+$('bCoverX').addEventListener('click',()=>{S.cover='';save();render()});
 $('dList').addEventListener('click',()=>{afterList=drawArea;$('fList').click()});
 $('dNo').addEventListener('click',()=>{if(pend)setPhoto('')});
 $('dClose').addEventListener('click',()=>$('dlg').close());
@@ -521,9 +543,10 @@ function build(){slides=[{t:'cover'},...S.awards.map((a,i)=>({t:'award',i})),{t:
 function snow(){let h='';for(let i=0;i<46;i++){const s=4+Math.random()*9;h+=`<span class="flake${i%7?'':' g'}" style="left:${Math.random()*100}vw;width:${s}px;height:${s}px;--dx:${(Math.random()*12-6).toFixed(1)}vw;animation-duration:${(9+Math.random()*10).toFixed(1)}s;animation-delay:-${(Math.random()*18).toFixed(1)}s;opacity:${(.5+Math.random()*.5).toFixed(2)}"></span>`}$('snow').innerHTML=h}
 function show(){
  const s=slides[cur],G=`<div class="garl">${garland(7,70)}</div>`;let h='';
- if(s.t==='cover')h=`<div class="slide cover">${G}<div class="deco" style="left:4vw;bottom:4vh;width:16vh">${TREE}</div><div class="deco" style="right:5vw;bottom:5vh;width:15vh">${GIFT}</div><div class="deco" style="right:8vw;top:18vh;width:13vh">${MEDAL}</div>
-  <div class="blob" style="padding:7vh 8vw"><h1>${esc(S.title)}</h1><div class="ribbon">${esc(S.edition)}</div></div></div>`;
- else if(s.t==='end')h=`<div class="slide cover">${G}<div class="deco" style="left:5vw;bottom:5vh;width:15vh">${GIFT}</div><div class="deco" style="right:4vw;bottom:4vh;width:16vh">${TREE}</div>
+ if(s.t==='cover')h=`<div class="slide cover${S.cover?' hasph':''}">${G}<div class="deco" style="left:2vw;bottom:2vh;width:22vh">${TREE}</div><div class="deco" style="right:3vw;bottom:3vh;width:18vh">${GIFT}</div><div class="deco" style="left:7vw;top:17vh;width:12vh">${MEDAL}</div><div class="deco" style="right:9vw;top:16vh;width:15vh">${HOLLY}</div>
+  <div class="blob"><h1>${esc(S.title)}</h1><div class="ribbon">${esc(S.edition)}</div></div>
+  ${S.cover?`<figure class="cph"><img alt="" src="${esc(S.cover)}"><i>${HOLLY}</i></figure>`:''}</div>`;
+ else if(s.t==='end')h=`<div class="slide cover">${G}<div class="deco" style="left:3vw;bottom:3vh;width:18vh">${GIFT}</div><div class="deco" style="right:2vw;bottom:2vh;width:22vh">${TREE}</div><div class="deco" style="right:8vw;top:17vh;width:12vh">${MEDAL}</div>
   <div class="blob"><h1>¡Feliz Navidad!</h1><p>Muchas gracias… y hasta el año que viene</p></div></div>`;
  else if(isPod(S.awards[s.i])){const a=S.awards[s.i],k=+rev,c=k?a.places[k-1]:null;
   h=`<div class="slide award${k?' rev pod':''}${a.name.length>24?' long':''}">${G}<div class="deco" style="right:3vw;bottom:3vh;width:12vh">${MEDAL}</div>
@@ -533,11 +556,11 @@ function show(){
   <div class="cue">Y el podio es…</div></div>`}
  else{const a=S.awards[s.i],n=a.winners.length,pw=n>=3?'26vh':n===2?'29vh':'31vh';
   const hasN=!rev&&(a.noms||'').trim();
-  h=`<div class="slide award${rev?' rev':''}${hasN?' hasn':''}${a.name.length>24?' long':''}" style="--pw:${pw}">${G}<div class="deco" style="left:3vw;bottom:3vh;width:14vh">${HOLLY}</div><div class="deco" style="right:3vw;bottom:3vh;width:12vh">${MEDAL}</div>
+  h=`<div class="slide award solo${rev?' rev':''}${rev===1?' sus':''}${hasN?' hasn':''}${a.name.length>24?' long':''}" style="--pw:${pw}">${G}<div class="deco" style="left:3vw;bottom:3vh;width:14vh">${HOLLY}</div><div class="deco" style="right:3vw;bottom:3vh;width:12vh">${MEDAL}</div>
   <div class="blob"><small>Premio ${s.i+1} de ${S.awards.length}</small><h1>${esc(a.name)}</h1><p>${esc(a.sub)}</p></div>
-  <div class="wins">${rev?a.winners.map(w=>`<figure class="pol"><div class="im">${w.photo?`<img alt="" src="${esc(w.photo)}">`:`<span>${esc(initials(shown(w.name)))}</span>`}</div><figcaption>${esc(shown(w.name)||'¿?')}</figcaption></figure>`).join(''):''}</div>
+  <div class="wins">${rev===1?`<div class="cue2">Y el premio es para…</div>`+a.winners.map(()=>`<figure class="pol mys"><div class="im"><span>?</span></div><figcaption>¿Quién será?</figcaption></figure>`).join(''):''}${rev>=2?a.winners.map(w=>`<figure class="pol flip"><div class="im">${w.photo?`<img alt="" src="${esc(w.photo)}">`:`<span>${esc(initials(shown(w.name)))}</span>`}</div><figcaption>${esc(shown(w.name)||'¿?')}</figcaption></figure>`).join(''):''}</div>
   ${!rev&&(a.noms||'').trim()?`<div class="noms"><b>Nominados</b>${a.noms.split(',').map(x=>x.trim()).filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:''}
-  <div class="cue">Y el premio es para…</div></div>`}
+  </div>`}
  $('stage').innerHTML=h;
 }
 function next(){const s=slides[cur];if(s.t==='award'){const m=maxRev(S.awards[s.i]);if(rev<m){rev++;show();if(rev===m)boom();return}}if(cur<slides.length-1){cur++;rev=0;show()}}
