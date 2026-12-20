@@ -600,7 +600,7 @@ function tick(){
 }
 
 /* ---------- Diplomas ---------- */
-const dipList=()=>S.awards.flatMap(a=>{const l=isPod(a)?a.places.map((w,i)=>({a,w,pl:PLAB[i]})).filter(x=>x.w.name.trim()).reverse():a.winners.filter(w=>w.name.trim()).map(w=>({a,w}));return l.length?l:[{a,w:{name:''}}]});
+const dipList=()=>S.awards.flatMap(a=>{const l=isPod(a)?[a.places[2]].filter(w=>w.name.trim()).map(w=>({a,w})):a.winners.filter(w=>w.name.trim()).map(w=>({a,w}));return l.length?l:[{a,w:{name:''}}]});
 function diplomas(){
  const list=dipList();
  $('print').innerHTML=list.map(({a,w,pl})=>`<section class="dip grid"><div class="dg">${garland(7,60)}</div><div class="holly">${HOLLY}</div><div class="medal">${MEDAL}</div>
