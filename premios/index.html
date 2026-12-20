@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Premios de clase</title>
+<meta name="claude:search" content="Herramienta para preparar y proyectar una gala de premios de clase en edición navideña. Se escriben los premios y los ganadores, se recorta la foto de cada ganador desde la lista de fotos de la clase, se proyecta con revelado y confeti, y se imprimen diplomas en A4. Estilo cuaderno crema con cuadrícula, rojo, verde y dorado, guirnalda de luces y nieve.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--cream:#fbf3e4;--line:#efdfc2;--red:#c8102e;--wine:#8e0c22;--green:#0f6b45;--gold:#f2b632;--blob:#f7d98b;--ink:#1d1a16;--soft:#6b5f50;--disp:'Luckiest Guy','Arial Black',Impact,sans-serif}
+:root[data-theme=dark]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+.grid{background-color:var(--cream);background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:32px 32px}
+button,input,textarea{font:inherit;font-size:16px}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:8px 16px;font-weight:800;background:#fff;color:var(--ink);box-shadow:0 2px 0 #0002}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button.pri{background:var(--gold);color:var(--ink)}
+button.red{background:var(--red);color:#fff}
+button.ghost{background:transparent;box-shadow:none;text-decoration:underline;font-weight:700;padding:8px}
+input,textarea{width:100%;border:2px solid #e3d3b5;border-radius:10px;padding:8px 10px;background:#fff;color:var(--ink);min-height:44px}
+textarea{min-height:60px;resize:vertical}
+label{font-size:14px;font-weight:800;color:var(--soft)}
+
+/* ---------- Preparar ---------- */
+header.top{background:var(--red);color:#fff;padding:20px max(4vw,16px) 26px;position:relative;overflow:hidden}
+header.top h1{font-family:var(--disp);font-weight:400;font-size:clamp(34px,5vw,52px);line-height:1.05;margin:18px 0 6px;letter-spacing:.5px}
+header.top p{margin:0;max-width:70ch;opacity:.95}
+.bar{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.wrap{max-width:1240px;margin:0 auto;padding:24px max(4vw,16px) 64px}
+.cfg{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;background:#fff;border-radius:18px;padding:16px;box-shadow:0 2px 0 #0001}
+.status{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:18px 0 8px;font-weight:700}
+.chip{background:#fff;border-radius:999px;padding:6px 14px;box-shadow:0 2px 0 #0001}
+.chip.ok{background:#dff1e6;color:var(--green)}
+.chip.warn{background:#fde9cf;color:#8a4b00}
+.awards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:16px;margin-top:12px}
+.card{background:#fff;border-radius:18px;padding:16px;box-shadow:0 3px 0 #0001;display:flex;flex-direction:column;gap:10px;border-top:8px solid var(--green)}
+.card:nth-child(even){border-top-color:var(--red)}
+.card .hd{display:flex;align-items:center;gap:8px}
+.card .num{font-family:var(--disp);font-size:28px;color:var(--red);width:40px}
+.card .hd .sp{flex:1}
+.card .hd button{min-width:44px;padding:6px 10px;background:#f6efe2;box-shadow:none}
+.win{display:flex;gap:10px;align-items:center}
+.ph{width:64px;height:64px;flex:none;border-radius:12px;background:#f6efe2;border:2px dashed #d9c6a3;display:grid;place-items:center;overflow:hidden;font-size:12px;font-weight:800;color:var(--soft);text-align:center;line-height:1.1;padding:0;min-height:0;box-shadow:none}
+.ph img{width:100%;height:100%;object-fit:cover;object-position:50% 18%}
+.ph.has{border:2px solid var(--gold)}
+.win input{flex:1}
+.win .x{min-width:44px;padding:6px;background:transparent;box-shadow:none;color:var(--soft)}
+.add{background:#f6efe2;box-shadow:none}
+.addAward{min-height:120px;border:3px dashed #d9c6a3;background:transparent;box-shadow:none;font-size:18px;color:var(--soft)}
+.note{font-size:14px;color:var(--soft)}
+.notice{background:#fff7e0;border-left:6px solid var(--gold);padding:12px 16px;border-radius:10px;margin-top:14px}
+
+/* ---------- Modal recorte ---------- */
+dialog{border:0;border-radius:18px;padding:0;width:min(1100px,96vw);max-height:94vh;background:var(--cream);color:var(--ink)}
+dialog::backdrop{background:#000a}
+.mhd{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:14px 16px;background:var(--green);color:#fff;position:sticky;top:0;z-index:2}
+.mhd h2{margin:0;font-size:20px;flex:1}
+.mbody{padding:12px 16px 20px;overflow:auto;max-height:calc(94vh - 80px)}
+.cropbox{position:relative;touch-action:none;user-select:none;cursor:crosshair;border-radius:8px;overflow:hidden;background:#fff}
+.cropbox canvas{display:block;width:100%;height:auto}
+.sel{position:absolute;border:3px solid var(--red);box-shadow:0 0 0 9999px #0006;pointer-events:none;display:none}
+.empty{padding:40px 16px;text-align:center;display:grid;gap:12px;justify-items:center}
+
+/* ---------- Proyección ---------- */
+#show{position:fixed;inset:0;z-index:50;display:none;overflow:hidden}
+#show.on{display:block}
+#show .slide{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6vh 5vw 4vh;text-align:center}
+.garl{position:absolute;left:0;right:0;top:0;height:13vh;pointer-events:none}
+.garl svg{width:100%;height:100%;display:block}
+.blob{background:var(--blob);border-radius:46% 54% 50% 50% / 56% 48% 52% 44%;padding:5vh 7vw;max-width:80vw;transition:transform .6s cubic-bezier(.3,1.4,.5,1),padding .5s;position:relative;z-index:2}
+.blob small{display:block;font-weight:900;font-size:clamp(16px,2.2vw,30px);color:var(--red)}
+.blob h1{font-family:var(--disp);font-weight:400;font-size:clamp(40px,7.2vw,120px);line-height:1.02;margin:.15em 0;color:var(--ink);text-shadow:3px 3px 0 #fff8}
+.blob p{margin:0;font-size:clamp(20px,2.6vw,40px);font-weight:700}
+.rev .blob{padding:2.2vh 4vw;transform:scale(.62);margin-top:-4vh;margin-bottom:-4vh}
+.wins{display:none;gap:4vw;justify-content:center;align-items:flex-start;margin-top:1vh;z-index:3;position:relative}
+.rev .wins{display:flex}
+.pol{background:#fff;padding:1.4vh 1.4vh 0;box-shadow:0 1.2vh 3vh #0003;transform:rotate(-3deg);animation:pop .8s cubic-bezier(.3,1.6,.5,1) both;position:relative;margin:0}
+.pol:nth-child(2){transform:rotate(3deg);animation-delay:.15s}
+.pol:nth-child(3){transform:rotate(-1deg);animation-delay:.3s}
+.pol .im{width:var(--pw,40vh);aspect-ratio:4/5;background:#f1e6d1;display:grid;place-items:center;overflow:hidden}
+.pol .im img{width:100%;height:100%;object-fit:cover;object-position:50% 18%}
+.pol .im span{font-family:var(--disp);font-size:calc(var(--pw,40vh) * .38);color:var(--red)}
+.pol figcaption{font-family:var(--disp);font-size:clamp(24px,4.2vh,56px);padding:1.2vh .4em 1.4vh;max-width:var(--pw,40vh);line-height:1.05;margin-inline:auto}
+.pol::before{content:"";position:absolute;top:-2.4vh;left:50%;width:12vh;height:4vh;margin-left:-6vh;background:#f2b632cc;transform:rotate(-4deg)}
+@keyframes pop{from{opacity:0;transform:scale(.2) rotate(-20deg)}}
+.cover h1{font-family:var(--disp);font-weight:400;font-size:clamp(56px,11vw,190px);line-height:.95;margin:0;color:var(--ink)}
+.ribbon{display:inline-block;background:var(--red);color:#fff;font-family:var(--disp);font-size:clamp(22px,3.4vw,54px);padding:.25em 1.2em .15em;margin-top:2vh;clip-path:polygon(0 0,100% 0,96% 50%,100% 100%,0 100%,4% 50%)}
+.deco{position:absolute;pointer-events:none;z-index:1}
+.flake{position:absolute;top:-4vh;border-radius:50%;background:#c9dbe8;animation:fall linear infinite;pointer-events:none;z-index:1}
+.flake.g{background:var(--gold)}
+@keyframes fall{to{transform:translate(var(--dx),112vh)}}
+#fx{position:absolute;inset:0;pointer-events:none;z-index:5;width:100%;height:100%}
+.hud{position:absolute;bottom:12px;right:14px;z-index:6;display:flex;gap:8px;opacity:.25;transition:opacity .2s}
+.hud:hover{opacity:1}
+.hud button{min-height:40px;padding:6px 12px;font-size:14px}
+.cue{position:absolute;bottom:3vh;left:0;right:0;font-weight:800;color:var(--soft);font-size:clamp(14px,1.6vw,20px);z-index:3}
+.rev .cue,.hasn .cue{display:none}
+.podbig{display:flex;flex-direction:column;align-items:center;z-index:3;position:relative;animation:pop .7s cubic-bezier(.3,1.5,.5,1) both;margin-top:1vh}
+.podbig img{max-height:46vh;max-width:66vw;border:1.4vh solid #fff;box-shadow:0 1.2vh 3vh #0003;display:block}
+.plab{font-family:var(--disp);color:#fff;font-size:clamp(20px,3.4vh,44px);padding:.25em 1em .12em;border-radius:999px;margin-bottom:-1.6vh;z-index:1;text-shadow:0 2px 0 #0003}
+.pname{font-family:var(--disp);font-size:clamp(24px,5vh,64px);line-height:1.05;margin-top:1.2vh}
+.nop .plab{margin-bottom:2vh}.nop .pname{font-size:clamp(44px,13vh,170px);background:#fff;padding:.3em .6em .15em;box-shadow:0 1.2vh 3vh #0003;transform:rotate(-2deg)}
+.podprev{position:absolute;left:2.5vw;top:34vh;display:flex;flex-direction:column;gap:2vh;z-index:3;text-align:left;max-width:20vw}
+.podprev div{display:flex;flex-direction:column;align-items:flex-start;gap:.6vh;font-weight:900;font-size:clamp(14px,2.2vh,26px)}
+.podprev b{color:#fff;border-radius:999px;padding:.1em .7em}
+.podprev img{max-height:12vh;max-width:18vw;border:.6vh solid #fff;box-shadow:0 .6vh 1.5vh #0003}
+.ros,.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin:10px 0 16px}
+.rc{background:#fff;border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:6px;position:relative;box-shadow:0 2px 0 #0001}
+.rc img,.gal img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;display:block}
+.rc img.st,.gal img.st{aspect-ratio:auto;object-fit:contain;max-height:40px;background:#fff}
+.rc input{min-height:40px;padding:6px 8px;font-size:14px}
+.rc button{position:absolute;top:2px;right:2px;min-height:32px;min-width:32px;padding:0;border-radius:50%;background:#fffd}
+.gal button{display:flex;flex-direction:column;gap:4px;padding:6px;font-size:13px;line-height:1.15;align-items:stretch;background:#fff}
+.gal button:hover{outline:3px solid var(--gold)}
+details#clase{background:#fff8;border-radius:14px;padding:10px 14px;margin-bottom:8px}
+details#clase summary{cursor:pointer;font-weight:800;min-height:32px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;z-index:80;max-width:min(90vw,560px);font-weight:700}
+.blob h1,.cover h1,.pol figcaption,.pname,.ribbon,.noms span,.plab,header.top h1,.dip h2,.dip .dname,.cue{text-transform:uppercase}
+.blob h1,.blob p,.pol figcaption,.pname,.dip h2,.dip .sub{text-wrap:balance}
+.cue{font-family:var(--disp);color:var(--red);font-size:clamp(22px,3.6vw,58px);bottom:8vh;animation:pulse 1s ease-in-out infinite alternate}
+@keyframes pulse{to{transform:scale(1.06)}}
+.rev .blob{transform:scale(.72)}.rev .blob p{font-size:clamp(20px,2.5vw,40px)}.rev.award{justify-content:flex-start;padding-top:9vh}
+.podprev div{font-size:clamp(16px,2.6vh,30px)}.podprev img{max-height:13vh}
+details.more{border-top:1px dashed #e3d3b5;padding-top:6px}details.more summary{cursor:pointer;font-size:14px;font-weight:800;color:var(--soft);min-height:32px}
+details.more>div{margin-top:6px}
+@media (prefers-reduced-motion:reduce){.cue{animation:none}}
+.chk{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
+input[type=checkbox]{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--green)}
+.long .blob h1{font-size:clamp(36px,5.6vw,92px)}
+.hasn .blob{transform:scale(.82);margin-block:-3vh}
+.noms{display:flex;flex-wrap:wrap;gap:1.5vw;justify-content:center;align-items:center;margin-top:4vh;z-index:3;position:relative}
+.noms b{font-size:clamp(18px,2.4vw,34px);width:100%;color:var(--green)}
+.noms span{background:var(--red);color:#fff;font-family:var(--disp);font-size:clamp(22px,3.2vw,48px);padding:.3em .9em .15em;border-radius:999px;animation:pop .6s both}
+@media (prefers-reduced-motion:reduce){.flake{display:none}.pol,.blob{animation:none;transition:none}}
+
+/* ---------- Diplomas ---------- */
+#print{display:none}
+@page{size:A4 landscape;margin:0}
+@media print{
+  body>*:not(#print){display:none!important}
+  #print{display:block}
+  body{background:#fff}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+.dip{width:297mm;height:210mm;page-break-after:always;break-after:page;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:26mm 20mm 18mm}
+.dip:last-child{page-break-after:auto;break-after:auto}
+.dip .dg{position:absolute;left:0;right:0;top:0;height:24mm}.dip .dg svg{width:100%;height:100%;display:block}
+.dip .dblob{background:var(--blob);border-radius:46% 54% 50% 50% / 56% 48% 52% 44%;padding:16mm 26mm;max-width:235mm}
+.dip .kick{font-weight:900;color:var(--red);font-size:14pt}
+.dip h2{font-family:var(--disp);font-weight:400;font-size:58pt;line-height:1.02;margin:2mm 0;color:var(--ink)}
+.dip h2.lg{font-size:46pt}
+.dip .sub{font-size:20pt;font-weight:700}
+.dip .dname{margin-top:7mm;background:var(--red);color:#fff;font-family:var(--disp);font-size:30pt;padding:2.5mm 14mm 1mm;clip-path:polygon(0 0,100% 0,97% 50%,100% 100%,0 100%,3% 50%)}
+.dip .foot{position:absolute;left:18mm;right:18mm;bottom:10mm;display:flex;justify-content:center;font-size:11pt;font-weight:700;color:var(--soft)}
+.dip .medal{position:absolute;right:14mm;bottom:12mm;width:30mm}
+.dip .holly{position:absolute;left:12mm;bottom:12mm;width:34mm}
+</style>
+</head>
+<body class="grid">
+
+<header class="top">
+  <div class="garl" aria-hidden="true" id="garlTop"></div>
+  <h1>Premios de clase</h1>
+  <p>Carga la lista de fotos de la clase: se detectan solas las fotos y los nombres. Después escribe o elige el ganador de cada premio y a proyectar.</p>
+  <div class="bar">
+    <button class="pri" id="bPlay">▶ Proyectar</button>
+    <button id="bList">Cargar lista de fotos</button>
+    <button id="bPrint">Diplomas en PDF</button>
+    <button id="bExport">Guardar copia</button>
+    <button id="bImport">Cargar copia</button>
+    <button class="ghost" id="bReset" style="color:#fff">Empezar de cero</button>
+  </div>
+  <input type="file" id="fList" accept="image/*,application/pdf" hidden>
+  <input type="file" id="fOne" accept="image/*" hidden>
+  <input type="file" id="fJson" accept="application/json,.json" hidden>
+</header>
+
+<main class="wrap">
+  <section class="cfg" aria-label="Datos generales">
+    <div><label for="cTitle">Título de la portada</label><input id="cTitle" data-c="title"></div>
+    <div><label for="cEdition">Edición</label><input id="cEdition" data-c="edition"></div>
+    <div><label for="cFooter">Pie del diploma</label><input id="cFooter" data-c="footer"></div>
+    <div><label for="cSign">Firma del diploma</label><input id="cSign" data-c="sign"></div>
+  </section>
+  <div class="status" id="status"></div>
+  <details id="clase" hidden><summary id="claseSum">Clase</summary><p class="note">Al cargar la lista se detectan las fotos y los nombres. Corrige aquí cualquier nombre; después, en cada premio basta con escribir o elegir el nombre y la foto se pone sola.</p><div class="ros" id="rosGrid"></div></details>
+  <div class="awards" id="awards"></div>
+  <div class="notice" id="frameNote" hidden>Estás viendo la versión de Claude. Aquí se puede preparar y proyectar, y los diplomas se descargan en PDF. Lo que cargues aquí se guarda solo en este navegador; la copia <b>premios_navidad.html</b> de tu carpeta de TUTORÍA guarda lo suyo aparte. Para pasar el trabajo de una a otra usa «Guardar copia» y «Cargar copia».</div>
+  <p class="note">Las fotos se guardan solo en este navegador. Atajos al proyectar: → o espacio avanza (primero revela al ganador), ← retrocede, F pantalla completa, Esc salir.</p>
+</main>
+
+<dialog id="dlg">
+  <div class="mhd">
+    <h2 id="dlgT">Recorta la foto</h2>
+    <button id="dUse" class="pri">Usar recorte</button>
+    <button id="dOne">Subir foto suelta</button>
+    <button id="dList">Otra lista</button>
+    <button id="dNo">Quitar foto</button>
+    <button id="dClose">Cerrar</button>
+  </div>
+  <div class="mbody">
+    <p class="note" id="dHelp">Arrastra un rectángulo alrededor de la cara del ganador (mejor con algo de margen). Si te equivocas, vuelve a arrastrar.</p>
+    <div id="dArea"></div>
+  </div>
+</dialog>
+
+<div id="show" class="grid" role="region" aria-label="Proyección">
+  <div id="snow" aria-hidden="true"></div>
+  <div id="stage"></div>
+  <canvas id="fx"></canvas>
+  <div class="hud"><button id="hPrev">←</button><button id="hNext">→</button><button id="hFs">Pantalla completa</button><button id="hExit">Salir</button></div>
+</div>
+
+<div id="print"></div>
+<datalist id="ros"></datalist>
+<div id="toast" role="status" hidden></div>
+
+<script>
+{
+const KEY='premios-clase-v2';
+const DEF={v:5,title:'Premios PAI2A',edition:'Christmas edition',footer:'PAI2A · Navidad 2026',sign:'El tutor',roster:[],awards:[
+ {name:'Premio Mercado de invierno',sub:'Fichado con la temporada empezada… y ya es titular',noms:'',note:'',winners:[{name:'',photo:''}]},
+ {name:'Premio Mr. Timing',sub:'El timbre no suena: le obedece',noms:'',note:'',winners:[{name:'',photo:''}]},
+ {name:'Premio «Señor, dame paciencia»',sub:'Que si me das fuerza…',noms:'',note:'',winners:[{name:'',photo:''}]},
+ {name:'Premio Luces y flashes',sub:'Una persona con clase',noms:'',note:'',winners:[{name:'',photo:''}],type:'podio',places:[{name:'',photo:''},{name:'',photo:''},{name:'',photo:''}]},
+ {name:'Premio «¡Yo, yo, yo!»',sub:'La pregunta era lo de menos',noms:'',note:'',winners:[{name:'',photo:''}]},
+ {name:'Premio «¡Vaya, vaya!»',sub:'Cualquier parecido con la diapositiva del profe es pura coincidencia',noms:'',note:'',winners:[{name:'',photo:''}]},
+ {name:'Óscar al mejor profe de ficción',sub:'Por su inolvidable papel en «Comprensión lectora»',noms:'',note:'',winners:[{name:'',photo:''}],type:'podio',places:[{name:'',photo:''},{name:'',photo:''},{name:'',photo:''}]},
+ {name:'Premio Pregunta premium',sub:'Hay preguntas que nadie se había hecho nunca',noms:'',note:'',winners:[{name:'',photo:''}]},
+ {name:'Premio Personaje protagonista',sub:'Vive en un edit. Los demás somos personajes secundarios',noms:'',note:'',winners:[{name:'',photo:''}]},
+ {name:'Premio a la mejor clase de PAI2',sub:'Según un jurado formado únicamente por su tutor',noms:'',note:'',winners:[{name:'',photo:''}],type:'podio',places:[{name:'PAI2C',photo:''},{name:'PAI2B',photo:''},{name:'PAI2A',photo:''}]}
+]};
+const clone=o=>JSON.parse(JSON.stringify(o));
+let S=null;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+const hadLS=!!(S&&Array.isArray(S.awards));
+if(!hadLS)S=clone(DEF);
+const PL=()=>[{name:'',photo:''},{name:'',photo:''},{name:'',photo:''}];
+function norm(){S.roster=Array.isArray(S.roster)?S.roster:[];for(const a of S.awards){a.winners=a.winners||[{name:'',photo:''}];if(!Array.isArray(a.places)||a.places.length!==3)a.places=PL()}}
+norm();
+function mig(){if(S.v!==5){const old=S.awards,N=clone(DEF),has=a=>[...a.winners,...a.places].some(w=>w.name.trim()||w.photo);
+ for(const a of N.awards){const o=old.find(q=>q.name===a.name);if(o&&has(o)){a.winners=o.winners;if(o.places.some(w=>w.name.trim()||w.photo))a.places=o.places;a.type=o.type;a.noms=o.noms||''}}
+ for(const o of old)if(has(o)&&!N.awards.some(a=>a.name===o.name))N.awards.push(o);
+ N.roster=S.roster;for(const k of['title','edition','footer','sign'])if(S[k])N[k]=S[k];S=N;norm();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}}
+mig();
+const key=n=>String(n||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const findR=n=>{const k=key(n);return k?S.roster.find(r=>key(r.name)===k):null};
+function upsert(n,photo){const m=findR(n);if(m)m.photo=photo;else S.roster.push({name:n,photo})}
+const isPod=a=>a.type==='podio';
+const shown=n=>{n=String(n||'').trim();const i=n.indexOf(',');return i>0?n.slice(i+1).trim()+' '+n.slice(0,i).trim():n};
+const maxRev=a=>isPod(a)?3:1;
+const PLAB=['Tercer premio','Segundo premio','Primer premio'],PCOL=['#c77b30','#8f9aa3','#f2b632'];
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let saveErr=false;
+const IDB={db:null,open(){return this.db||(this.db=new Promise((r,j)=>{try{const q=indexedDB.open('premios-clase',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)}catch(e){j(e)}}))},
+ get(k){return this.open().then(d=>new Promise((r,j)=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)}))},
+ set(k,v){return this.open().then(d=>new Promise((r,j)=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>r();t.onerror=()=>j(t.error)}))}};
+let lsOk=true,idbOk=true,idbT=0;
+const save=()=>{S.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S));lsOk=true}catch(e){lsOk=false}
+ clearTimeout(idbT);idbT=setTimeout(()=>{IDB.set('state',JSON.parse(JSON.stringify(S))).then(()=>{idbOk=true},()=>{idbOk=false}).then(()=>{const e=!lsOk&&!idbOk;if(e!==saveErr){saveErr=e;status()}})},250);
+ saveErr=!lsOk&&!idbOk;status()};
+const inFrame=(()=>{try{return window.self!==window.top}catch(e){return true}})();
+if(inFrame)$('frameNote').hidden=false;
+
+/* ---------- Decoración ---------- */
+function garland(n,h){
+ const w=1000,pts=[];let d='M0 10';
+ for(let i=0;i<=n;i++){const x=i*w/n;d+=` Q ${x-w/n/2} ${h} ${x} 10`;}
+ const cols=['#c8102e','#f2b632','#0f6b45','#3a86c8'];let b='';
+ for(let i=0;i<n;i++){for(let k=1;k<=3;k++){const t=k/4,x0=i*w/n,x1=(i+1)*w/n,cx=x0+w/n/2;
+  const x=(1-t)*(1-t)*x0+2*(1-t)*t*cx+t*t*x1, y=(1-t)*(1-t)*10+2*(1-t)*t*h+t*t*10;
+  const c=cols[(i*3+k)%4];
+  b+=`<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><rect x="-3.5" y="-2" width="7" height="6" rx="1" fill="#3b3b3b"/><ellipse cx="0" cy="13" rx="7" ry="10" fill="${c}"/><ellipse cx="-2.5" cy="9" rx="2" ry="3.5" fill="#fff8"/></g>`;}}
+ return `<svg viewBox="0 0 1000 ${h+40}" preserveAspectRatio="none"><path d="${d}" fill="none" stroke="#2c4a33" stroke-width="3"/>${b}</svg>`;
+}
+const HOLLY=`<svg viewBox="0 0 120 90"><path d="M60 50 C40 20 20 30 6 18 C14 30 4 36 12 44 C4 50 18 58 14 66 C28 58 40 66 60 50Z" fill="#0f6b45"/><path d="M60 50 C80 20 100 30 114 18 C106 30 116 36 108 44 C116 50 102 58 106 66 C92 58 80 66 60 50Z" fill="#14804f"/><circle cx="52" cy="54" r="9" fill="#c8102e"/><circle cx="68" cy="54" r="9" fill="#c8102e"/><circle cx="60" cy="64" r="9" fill="#a50d26"/><circle cx="49" cy="51" r="2.5" fill="#fff9"/><circle cx="65" cy="51" r="2.5" fill="#fff9"/></svg>`;
+const MEDAL=`<svg viewBox="0 0 100 130"><path d="M30 70 L18 126 L36 114 L46 128 L52 78Z" fill="#c8102e"/><path d="M70 70 L82 126 L64 114 L54 128 L48 78Z" fill="#0f6b45"/><g fill="#f2b632">${Array.from({length:16},(_,i)=>`<circle cx="${50+40*Math.cos(i*Math.PI/8)}" cy="${50+40*Math.sin(i*Math.PI/8)}" r="9"/>`).join('')}</g><circle cx="50" cy="50" r="38" fill="#f2b632"/><circle cx="50" cy="50" r="28" fill="#fbd46b"/><path d="M50 32 l5.5 11.5 12.5 1.5 -9.2 8.7 2.4 12.4 L50 60 l-11.2 6.1 2.4-12.4 -9.2-8.7 12.5-1.5z" fill="#c8102e"/></svg>`;
+const GIFT=`<svg viewBox="0 0 120 120"><rect x="14" y="48" width="92" height="66" rx="6" fill="#0f6b45"/><rect x="8" y="34" width="104" height="22" rx="5" fill="#14804f"/><rect x="52" y="34" width="16" height="80" fill="#f2b632"/><path d="M60 34 C40 6 18 16 30 30 C36 36 50 34 60 34 C70 34 84 36 90 30 C102 16 80 6 60 34Z" fill="#c8102e"/><rect x="14" y="56" width="92" height="6" fill="#0003"/></svg>`;
+const TREE=`<svg viewBox="0 0 120 150"><rect x="52" y="122" width="16" height="22" fill="#7a4a24"/><path d="M60 8 L106 126 L14 126Z" fill="#0f6b45"/><path d="M60 8 L106 126 L60 126Z" fill="#0b5638"/><path d="M28 92 Q60 104 94 86" stroke="#f2b632" stroke-width="4" fill="none"/><path d="M38 62 Q60 74 82 58" stroke="#f2b632" stroke-width="4" fill="none"/><circle cx="44" cy="106" r="6" fill="#c8102e"/><circle cx="78" cy="100" r="6" fill="#c8102e"/><circle cx="58" cy="74" r="5" fill="#3a86c8"/><circle cx="70" cy="46" r="5" fill="#c8102e"/><path d="M60 0 l4 8 9 1 -6.5 6 1.7 9 -8.2-4.4 -8.2 4.4 1.7-9 -6.5-6 9-1z" fill="#f2b632"/></svg>`;
+$('garlTop').innerHTML=garland(8,60);
+$('garlTop').style.cssText='height:70px;opacity:.95';
+
+/* ---------- Preparar ---------- */
+function status(){
+ const ws=S.awards.flatMap(a=>isPod(a)?a.places:a.winners);
+ const named=ws.filter(w=>w.name.trim()).length, ph=ws.filter(w=>w.photo).length;
+ const names=S.awards.filter(a=>!isPod(a)).flatMap(a=>a.winners).map(w=>w.name.trim().toLowerCase()).filter(Boolean);
+ const dup=[...new Set(names.filter((n,i)=>names.indexOf(n)!==i))];
+ $('status').innerHTML=`<span class="chip">${S.awards.length} premios</span><span class="chip ${named===ws.length?'ok':''}">${named} de ${ws.length} ganadores escritos</span><span class="chip ${ph===ws.length?'ok':''}">${ph} con foto</span>`+
+ (S.roster.length?`<span class="chip ok">Clase: ${S.roster.length} con foto guardada</span>`:'')+
+ (dup.length?`<span class="chip warn">Repite premio: ${esc(dup.join(', '))}</span>`:'')+
+ (listCanvas?`<span class="chip ok">Lista de fotos cargada</span>`:`<span class="chip">Lista de fotos sin cargar</span>`)+
+ (saveErr?`<span class="chip warn">Este navegador no guarda: usa «Guardar copia»</span>`:'');
+}
+function render(){
+ for(const el of document.querySelectorAll('[data-c]'))el.value=S[el.dataset.c]??'';
+ $('awards').innerHTML=S.awards.map((a,i)=>`<article class="card">
+  <div class="hd"><span class="num">${i+1}</span><span class="sp"></span><button data-act="see" data-a="${i}">Ver</button>
+   <button data-act="up" data-a="${i}" aria-label="Subir">↑</button><button data-act="down" data-a="${i}" aria-label="Bajar">↓</button><button data-act="del" data-a="${i}" aria-label="Borrar premio">✕</button></div>
+  <div><label for="n${i}">Nombre del premio</label><input id="n${i}" data-a="${i}" data-f="name" value="${esc(a.name)}"></div>
+  <div><label for="s${i}">Frase</label><input id="s${i}" data-a="${i}" data-f="sub" value="${esc(a.sub)}"></div>
+  ${isPod(a)?`<div><label>Podio (se revela de tercero a primero)</label>
+  ${[2,1,0].map(j=>{const w=a.places[j];return `<div class="win" style="margin-top:6px"><button class="ph ${w.photo?'has':''}" data-act="pimg" data-a="${i}" data-w="${j}" aria-label="Subir foto">${w.photo?`<img alt="" src="${esc(w.photo)}">`:'Subir<br>foto'}</button>
+   <input id="p${i}_${j}" data-a="${i}" data-w="${j}" data-f="pname" list="ros" autocomplete="off" placeholder="${PLAB[j]}: nombre o texto" value="${esc(w.name)}">
+   ${w.photo?`<button class="x" data-act="pdel" data-a="${i}" data-w="${j}" aria-label="Quitar foto">✕</button>`:''}</div>`}).join('')}
+  </div>`:`  <div><label>Ganador${a.winners.length>1?'es':''}</label>
+  ${a.winners.map((w,j)=>`<div class="win" style="margin-top:6px"><button class="ph ${w.photo?'has':''}" data-act="crop" data-a="${i}" data-w="${j}" aria-label="Elegir foto">${w.photo?`<img alt="" src="${esc(w.photo)}">`:'Elegir<br>foto'}</button>
+   <input id="w${i}_${j}" data-a="${i}" data-w="${j}" data-f="wname" list="ros" autocomplete="off" placeholder="Nombre y apellido" value="${esc(w.name)}">
+   ${a.winners.length>1?`<button class="x" data-act="wdel" data-a="${i}" data-w="${j}" aria-label="Quitar ganador">✕</button>`:''}</div>`).join('')}
+  </div>
+  <button class="add" data-act="wadd" data-a="${i}">+ Otro ganador</button>`}
+  <details class="more" ${(a.noms||'').trim()||isPod(a)?'open':''}><summary>Más opciones: nominados y podio</summary>
+  <div><label for="m${i}">Nominados (opcional, separados por comas)</label><input id="m${i}" data-a="${i}" data-f="noms" placeholder="Solo si quieres que salgan antes del ganador" value="${esc(a.noms||'')}"></div>
+  <label class="chk"><input type="checkbox" id="k${i}" data-act="tpod" data-a="${i}" ${isPod(a)?'checked':''}> Formato podio (tercer, segundo y primer premio)</label>
+  </details>
+  <div><label for="o${i}">Nota para ti (no se proyecta)</label><textarea id="o${i}" data-a="${i}" data-f="note">${esc(a.note)}</textarea></div>
+ </article>`).join('')+`<button class="addAward" data-act="aadd">+ Añadir premio</button>`;
+ dl();
+ status();
+}
+document.addEventListener('input',e=>{
+ const t=e.target;
+ if(t.dataset.c){S[t.dataset.c]=t.value;save();return}
+ if(t.dataset.r!=null){S.roster[+t.dataset.r].name=t.value;dl();save();return}
+ if(t.dataset.f==null)return;
+ const a=S.awards[+t.dataset.a];
+ if(t.dataset.f==='wname'){const w=a.winners[+t.dataset.w];w.name=t.value;const m=findR(t.value);
+  if(m&&w.photo!==m.photo){w.photo=m.photo;const b=t.previousElementSibling;b.classList.add('has');b.innerHTML=`<img alt="" src="${esc(m.photo)}">`}}
+ else if(t.dataset.f==='pname')a.places[+t.dataset.w].name=t.value;
+ else a[t.dataset.f]=t.value;
+ save();
+});
+let pend=null;
+$('awards').addEventListener('click',e=>{
+ const b=e.target.closest('[data-act]');if(!b)return;
+ const i=+b.dataset.a,j=+b.dataset.w,A=S.awards,act=b.dataset.act;
+ if(act==='up'&&i>0)[A[i-1],A[i]]=[A[i],A[i-1]];
+ else if(act==='down'&&i<A.length-1)[A[i+1],A[i]]=[A[i],A[i+1]];
+ else if(act==='del'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='¿Borrar?';b.style.background='#fde2e2';return}A.splice(i,1)}
+ else if(act==='wadd')A[i].winners.push({name:'',photo:''});
+ else if(act==='wdel')A[i].winners.splice(j,1);
+ else if(act==='aadd')A.push({name:'Premio ',sub:'',noms:'',note:'',winners:[{name:'',photo:''}],places:PL()});
+ else if(act==='crop'){openCrop(i,j);return}
+ else if(act==='see'){play(i+1);return}
+ else if(act==='pimg'){pend={i,j,pod:true};$('fOne').click();return}
+ else if(act==='pdel')A[i].places[j].photo='';
+ else if(act==='tpod')A[i].type=isPod(A[i])?'':'podio';
+ save();render();
+});
+$('bReset').addEventListener('click',e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Pulsa otra vez para borrarlo todo';setTimeout(()=>{delete b.dataset.sure;b.textContent='Empezar de cero'},4000);return}const r=S.roster;S=clone(DEF);S.roster=r;save();render();renderRos();delete b.dataset.sure;b.textContent='Empezar de cero'});
+
+/* ---------- Copias ---------- */
+const DL_WEB={async save({filename,data}){const url=URL.createObjectURL(data);const a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}};
+const DL=(window.claude&&typeof window.claude.use==='function')?Promise.resolve(window.claude.use('downloads')).catch(()=>null):Promise.resolve(DL_WEB);
+async function saveFile(filename,data){const dl=await DL;if(!dl){msg('Desde aquí no se pueden guardar archivos. Abre premios_navidad.html desde tu carpeta de TUTORÍA.');return false}
+ try{await dl.save({filename,data});return true}catch(e){if(!(e&&e.code==='declined'))msg('No se ha podido guardar el archivo'+(e&&e.message?': '+e.message:'')+'.');return false}}
+function msg(t){const m=$('toast');m.textContent=t;m.hidden=false;clearTimeout(msg.t);msg.t=setTimeout(()=>{m.hidden=true},7000)}
+$('bExport').addEventListener('click',()=>saveFile('premios_copia.json',new Blob([JSON.stringify(S)],{type:'application/json'})));
+$('bImport').addEventListener('click',()=>$('fJson').click());
+$('fJson').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(Array.isArray(d.awards)){S=d;norm();S.v=5;save();render();renderRos()}
+  else if(Array.isArray(d.roster)){for(const r of d.roster)if(r&&r.name&&r.photo)upsert(String(r.name),String(r.photo));
+   for(const a of S.awards)for(const w of a.winners){const m=findR(w.name);if(m&&!w.photo)w.photo=m.photo}save();render();renderRos()}}catch(err){}e.target.value=''});
+
+/* ---------- Lista de fotos y recorte ---------- */
+let listCanvas=null;
+function loadScript(src){return new Promise((r,j)=>{const s=document.createElement('script');s.src=src;s.onload=r;s.onerror=j;document.head.appendChild(s)})}
+async function pageImageRects(page,vp){
+ const O=pdfjsLib.OPS,rects=[];
+ try{const ops=await page.getOperatorList();
+  const mul=(a,b)=>[a[0]*b[0]+a[2]*b[1],a[1]*b[0]+a[3]*b[1],a[0]*b[2]+a[2]*b[3],a[1]*b[2]+a[3]*b[3],a[0]*b[4]+a[2]*b[5]+a[4],a[1]*b[4]+a[3]*b[5]+a[5]];
+  let ctm=[1,0,0,1,0,0];const stack=[];
+  const imgOps=new Set([O.paintImageXObject,O.paintJpegXObject,O.paintInlineImageXObject,O.paintImageXObjectRepeat].filter(v=>v!=null));
+  for(let i=0;i<ops.fnArray.length;i++){const fn=ops.fnArray[i],a=ops.argsArray[i];
+   if(fn===O.save)stack.push(ctm);
+   else if(fn===O.restore){if(stack.length)ctm=stack.pop()}
+   else if(fn===O.transform)ctm=mul(ctm,a);
+   else if(fn===O.paintFormXObjectBegin){stack.push(ctm);if(a&&a[0])ctm=mul(ctm,a[0])}
+   else if(fn===O.paintFormXObjectEnd){if(stack.length)ctm=stack.pop()}
+   else if(imgOps.has(fn)){const pts=[[0,0],[1,0],[0,1],[1,1]].map(([u,v])=>vp.convertToViewportPoint(ctm[0]*u+ctm[2]*v+ctm[4],ctm[1]*u+ctm[3]*v+ctm[5]));
+    const xs=pts.map(q=>q[0]),ys=pts.map(q=>q[1]),r={x:Math.min(...xs),y:Math.min(...ys),w:Math.max(...xs)-Math.min(...xs),h:Math.max(...ys)-Math.min(...ys)};
+    if(r.w>30&&r.h>30&&r.w<vp.width*.6&&r.h<vp.height*.6)rects.push(r)}}}catch(e){}
+ return rects;
+}
+async function fileToCanvas(f){
+ if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){
+  if(!window.pdfjsLib){try{await loadScript('pdf.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc='pdf.worker.min.js'}
+   catch(e){await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'}}
+  const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;const pages=[],texts=[],imgs=[];
+  for(let p=1;p<=pdf.numPages;p++){const pg=await pdf.getPage(p);const vp=pg.getViewport({scale:2.2});const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;pages.push(c);
+   try{const tc=await pg.getTextContent();texts.push(tc.items.filter(it=>it.str&&it.str.trim()).map(it=>{const t=pdfjsLib.Util.transform(vp.transform,it.transform),h=Math.hypot(t[2],t[3])||10;return{s:it.str.trim(),x:t[4],y:t[5]-h,w:it.width*vp.scale,h}}))}catch(e){texts.push([])}
+   imgs.push(await pageImageRects(pg,vp))}
+  const W=Math.max(...pages.map(c=>c.width)),H=pages.reduce((s,c)=>s+c.height+20,0);
+  const out=document.createElement('canvas');out.width=W;out.height=H;const x=out.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);let y=0;out._text=[];out._img=[];pages.forEach((c,i)=>{x.drawImage(c,0,y);for(const t of texts[i])out._text.push({...t,y:t.y+y});for(const r of imgs[i])out._img.push({...r,y:r.y+y});y+=c.height+20});
+  return out;
+ }
+ const url=URL.createObjectURL(f);const img=new Image();await new Promise((r,j)=>{img.onload=r;img.onerror=j;img.src=url});
+ const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;c.getContext('2d').drawImage(img,0,0);return c;
+}
+
+/* ---------- Detección automática de la clase ---------- */
+function mask(c){
+ const sc=Math.min(1,700/c.width),w=Math.max(1,Math.round(c.width*sc)),h=Math.max(1,Math.round(c.height*sc));
+ const t=document.createElement('canvas');t.width=w;t.height=h;const x=t.getContext('2d',{willReadFrequently:true});x.drawImage(c,0,0,w,h);const d=x.getImageData(0,0,w,h).data;
+ const cnt=new Map();for(let i=0;i<d.length;i+=28){const k=(d[i]>>4)<<8|(d[i+1]>>4)<<4|(d[i+2]>>4);cnt.set(k,(cnt.get(k)||0)+1)}
+ let bk=0,bc=0;for(const[k,v]of cnt)if(v>bc){bc=v;bk=k}
+ const r0=(bk>>8)*16+8,g0=((bk>>4)&15)*16+8,b0=(bk&15)*16+8,m=new Uint8Array(w*h);
+ for(let q=0,i=0;q<w*h;q++,i+=4)m[q]=Math.abs(d[i]-r0)+Math.abs(d[i+1]-g0)+Math.abs(d[i+2]-b0)>60?1:0;
+ return{s:sc,w,h,m};
+}
+function trim(M,x0,y0,x1,y1,f=.06,mn=8){
+ const a=Math.max(0,Math.floor(x0*M.s)),b=Math.max(0,Math.floor(y0*M.s)),c=Math.min(M.w,Math.ceil(x1*M.s)),d=Math.min(M.h,Math.ceil(y1*M.s));
+ if(c-a<4||d-b<4)return null;
+ const cols=new Uint32Array(c-a),rows=new Uint32Array(d-b);
+ for(let y=b;y<d;y++)for(let x=a;x<c;x++)if(M.m[y*M.w+x]){cols[x-a]++;rows[y-b]++}
+ const tc=Math.max(1,(d-b)*f),tr=Math.max(1,(c-a)*f);
+ let l=0;while(l<cols.length&&cols[l]<tc)l++;let r=cols.length-1;while(r>l&&cols[r]<tc)r--;
+ let t=0;while(t<rows.length&&rows[t]<tr)t++;let u=rows.length-1;while(u>t&&rows[u]<tr)u--;
+ if(r-l<mn||u-t<mn)return null;
+ return{x:(a+l)/M.s,y:(b+t)/M.s,w:(r-l+1)/M.s,h:(u-t+1)/M.s};
+}
+const med=a=>{const b=a.slice().sort((x,y)=>x-y);return b.length?b[b.length>>1]:0};
+function detectText(c,M){
+ const T=c._text;if(!T||T.length<4)return[];
+ const its=T.slice().sort((a,b)=>a.y-b.y),trs=[];
+ for(const t of its){const r=trs[trs.length-1];if(r&&Math.abs(t.y-r.y)<t.h*.6)r.it.push(t);else trs.push({y:t.y,it:[t]})}
+ const lrows=trs.map(r=>{r.it.sort((a,b)=>a.x-b.x);const L=[];for(const t of r.it){const l=L[L.length-1];
+   if(l&&t.x-(l.x+l.w)<t.h*1.1){l.s+=(t.x-(l.x+l.w)>t.h*.15?' ':'')+t.s;l.w=t.x+t.w-l.x;l.h=Math.max(l.h,t.h)}else L.push({s:t.s,x:t.x,y:t.y,w:t.w,h:t.h,b:t.y+t.h})}
+   return L});
+ const labels=[];let prev=[];
+ for(const L of lrows){const cur=[];for(const l of L){const up=prev.find(q=>l.y-q.b<l.h*.9&&l.y>=q.y&&Math.min(l.x+l.w,q.x+q.w)-Math.max(l.x,q.x)>0);
+   if(up){up.s+=' '+l.s;const x1=Math.max(up.x+up.w,l.x+l.w);up.x=Math.min(up.x,l.x);up.w=x1-up.x;up.b=l.b;cur.push(up)}else{labels.push(l);cur.push(l)}}prev=cur}
+ labels.sort((a,b)=>a.y-b.y);const rows=[];
+ for(const l of labels){const r=rows[rows.length-1];if(r&&Math.abs(l.y-r.y)<l.h*1.5)r.L.push(l);else rows.push({y:l.y,L:[l]})}
+ const pitch=med(rows.slice(1).map((r,i)=>r.y-rows[i].y))||c.height;
+ const cps=[];for(const r of rows){r.L.sort((a,b)=>a.x-b.x);for(let i=1;i<r.L.length;i++)cps.push(r.L[i].x+r.L[i].w/2-r.L[i-1].x-r.L[i-1].w/2)}
+ const cp=med(cps)||c.width/2,out=[],R=c._img||[],useR=R.length>=Math.max(1,labels.length*.4);
+ rows.forEach((r,i)=>{const top=i?Math.max(...rows[i-1].L.map(l=>l.b))+2:Math.max(0,r.y-pitch),bot=Math.min(...r.L.map(l=>l.y))-2;
+  r.L.forEach((l,k)=>{const cx=l.x+l.w/2,pc=k?r.L[k-1].x+r.L[k-1].w/2:null,nc=k<r.L.length-1?r.L[k+1].x+r.L[k+1].w/2:null;
+   const x0=pc!=null?(pc+cx)/2:cx-Math.min(cp,nc!=null?nc-cx:cp)/2,x1=nc!=null?(nc+cx)/2:cx+Math.min(cp,pc!=null?cx-pc:cp)/2;
+   let b=null;if(useR){b=R.filter(q=>Math.abs(q.x+q.w/2-cx)<q.w*.6&&q.y+q.h<=l.y+l.h&&l.y-(q.y+q.h)<pitch*.6).sort((p,q)=>(l.y-p.y-p.h)-(l.y-q.y-q.h))[0]||null}
+   else b=trim(M,x0,top,x1,bot);
+   if(b&&b.h>l.h*2.5&&b.w>l.h*2)out.push({name:l.s.replace(/\s+/g,' ').trim(),photo:shrink(c,b.x,b.y,b.w,b.h,320)})})});
+ return out;
+}
+function runs(arr,thr,gap){const R=[];let st=-1,last=-1;for(let i=0;i<arr.length;i++){if(arr[i]>thr){if(st<0)st=i;last=i}else if(st>=0&&i-last>gap){R.push([st,last]);st=-1}}if(st>=0)R.push([st,last]);return R}
+function detectPix(c,M){
+ const rows=new Uint32Array(M.h);for(let y=0;y<M.h;y++){let n=0;for(let x=0;x<M.w;x++)n+=M.m[y*M.w+x];rows[y]=n}
+ const bands=runs(rows,Math.max(1,M.w*.004),1);if(!bands.length)return[];
+ const mh=Math.max(...bands.map(b=>b[1]-b[0])),pb=bands.filter(b=>b[1]-b[0]>=mh*.5&&b[1]-b[0]>M.h*.02),out=[],cells=[];
+ pb.forEach((b,bi)=>{const cols=new Uint32Array(M.w);for(let y=b[0];y<=b[1];y++)for(let x=0;x<M.w;x++)cols[x]+=M.m[y*M.w+x];
+  const segs=runs(cols,Math.max(1,(b[1]-b[0])*.03),1);for(const g of segs)cells.push({b,bi,g})});
+ if(!cells.length)return[];const mw=med(cells.map(q=>q.g[1]-q.g[0]));
+ const good=cells.filter(q=>{const w=q.g[1]-q.g[0];return w>=mw*.6&&w<=mw*1.7&&w>M.w*.02});
+ good.forEach((q,i)=>{const s=M.s,x=q.g[0]/s,y=q.b[0]/s,w=(q.g[1]-q.g[0]+1)/s,h=(q.b[1]-q.b[0]+1)/s;
+  const nb=pb[q.bi+1],sy0=y+h+1,sy1=Math.min(nb?nb[0]/s-1:c.height,sy0+h*.6);
+  const pv=good[i-1]&&good[i-1].bi===q.bi?good[i-1]:null,nx=good[i+1]&&good[i+1].bi===q.bi?good[i+1]:null;
+  const sx0=pv?(pv.g[1]/s+x)/2:Math.max(0,x-w*.3),sx1=nx?(x+w+nx.g[0]/s)/2:Math.min(c.width,x+w*1.3);
+  const st=sy1-sy0>6?trim(M,sx0,sy0,sx1,sy1,.004,3):null;
+  out.push({name:'',photo:shrink(c,x,y,w,h,320),strip:st?shrink(c,Math.max(0,st.x-4),Math.max(0,st.y-4),st.w+8,st.h+8,360):''})});
+ return out;
+}
+function detect(c){const M=mask(c);let r=[];try{r=detectText(c,M)}catch(e){}if(r.length<4){try{r=detectPix(c,M)}catch(e){r=[]}}return r.length>=4?r:[]}
+function dl(){$('ros').innerHTML=S.roster.filter(r=>r.name).map(r=>`<option value="${esc(r.name)}">`).join('')}
+function renderRos(open){
+ const D=$('clase');D.hidden=!S.roster.length;if(open)D.open=true;
+ $('claseSum').textContent=`Clase: ${S.roster.length} fotos (pulsa para revisar los nombres)`;
+ $('rosGrid').innerHTML=S.roster.map((r,i)=>`<div class="rc"><img alt="" src="${esc(r.photo)}">${r.strip?`<img class="st" alt="" src="${esc(r.strip)}">`:''}<input id="r${i}" data-r="${i}" placeholder="Nombre" value="${esc(r.name)}"><button data-rdel="${i}" aria-label="Quitar">✕</button></div>`).join('');
+}
+let afterList=null;
+$('bList').addEventListener('click',()=>{afterList=null;$('fList').click()});
+$('fList').addEventListener('change',async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{listCanvas=await fileToCanvas(f)}catch(err){listCanvas=null;alertBox('No he podido abrir ese archivo. Prueba con una imagen (JPG o PNG) o un PDF.')}
+ if(listCanvas){const ents=detect(listCanvas);if(ents.length){S.roster=ents;for(const a of S.awards)for(const w of a.winners){const m=findR(w.name);if(m)w.photo=m.photo}save();render();renderRos(!$('dlg').open)}
+  else if(!$('dlg').open)alertBox('He cargado la lista, pero no he sabido separar las fotos automáticamente. Puedes recortar cada ganador a mano con «Elegir foto».')}
+ status();if(afterList||$('dlg').open&&pend)drawArea();
+});
+$('rosGrid').addEventListener('click',e=>{const b=e.target.closest('[data-rdel]');if(!b)return;S.roster.splice(+b.dataset.rdel,1);save();render();renderRos()});
+$('dArea').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b||!pend)return;const r=S.roster[+b.dataset.g],w=S.awards[pend.i].winners[pend.j];if(!w.name.trim()&&r.name)w.name=r.name;setPhoto(r.photo,true)});
+function alertBox(t){$('dArea').innerHTML=`<div class="empty"><p>${esc(t)}</p></div>`;if(!$('dlg').open)$('dlg').showModal()}
+let sel=null;
+function openCrop(i,j){
+ pend={i,j};sel=null;
+ const w=S.awards[i].winners[j];
+ $('dlgT').textContent=`Foto de ${w.name.trim()||'este ganador'} · ${S.awards[i].name}`;
+ drawArea();if(!$('dlg').open)$('dlg').showModal();
+}
+function drawArea(){
+ const A=$('dArea');$('dUse').disabled=true;
+ const gal=S.roster.length&&!pend.pod?`<p class="note">Elige al alumno, o recorta a mano más abajo.</p><div class="gal">${S.roster.map((r,i)=>`<button data-g="${i}"><img alt="" src="${esc(r.photo)}">${r.name?`<span>${esc(r.name)}</span>`:r.strip?`<img class="st" alt="" src="${esc(r.strip)}">`:''}</button>`).join('')}</div>`:'';
+ if(!listCanvas){A.innerHTML=gal+`<div class="empty"><p>${gal?'Para recortar a mano, carga la lista de fotos.':'Carga la lista de fotos de la clase (imagen o PDF) o sube una foto suelta.'}</p><button class="pri" id="dLoad">Cargar lista de fotos</button></div>`;
+  $('dLoad').addEventListener('click',()=>{afterList=drawArea;$('fList').click()});return}
+ A.innerHTML=gal+'<div class="cropbox" id="cb"><div class="sel" id="sel"></div></div>';
+ const cb=$('cb');const view=document.createElement('canvas');view.width=listCanvas.width;view.height=listCanvas.height;view.getContext('2d').drawImage(listCanvas,0,0);cb.prepend(view);
+ let start=null;
+ const pos=e=>{const r=view.getBoundingClientRect();return{x:Math.max(0,Math.min(r.width,e.clientX-r.left)),y:Math.max(0,Math.min(r.height,e.clientY-r.top)),r}};
+ cb.addEventListener('pointerdown',e=>{cb.setPointerCapture(e.pointerId);start=pos(e);sel=null});
+ cb.addEventListener('pointermove',e=>{if(!start)return;const p=pos(e);const x=Math.min(start.x,p.x),y=Math.min(start.y,p.y),w=Math.abs(p.x-start.x),h=Math.abs(p.y-start.y);
+  const s=$('sel');s.style.display='block';s.style.left=x+'px';s.style.top=y+'px';s.style.width=w+'px';s.style.height=h+'px';
+  const k=listCanvas.width/p.r.width;sel={x:x*k,y:y*k,w:w*k,h:h*k};$('dUse').disabled=!(w>12&&h>12)});
+ cb.addEventListener('pointerup',()=>{start=null});
+}
+function shrink(src,sx,sy,sw,sh,m=520){const k=Math.min(1,m/Math.max(sw,sh));const c=document.createElement('canvas');c.width=Math.round(sw*k);c.height=Math.round(sh*k);c.getContext('2d').drawImage(src,sx,sy,sw,sh,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.88)}
+function setPhoto(d,noUp){const a=S.awards[pend.i];if(pend.pod)a.places[pend.j].photo=d;else{const w=a.winners[pend.j];w.photo=d;if(d&&!noUp&&w.name.trim()){upsert(w.name.trim(),d);renderRos()}}save();render();if($('dlg').open)$('dlg').close()}
+$('dUse').addEventListener('click',()=>{if(sel&&pend)setPhoto(shrink(listCanvas,sel.x,sel.y,sel.w,sel.h))});
+$('dOne').addEventListener('click',()=>$('fOne').click());
+$('fOne').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f||!pend)return;try{const c=await fileToCanvas(f);setPhoto(shrink(c,0,0,c.width,c.height,pend.pod?1400:520))}catch(err){}});
+$('dList').addEventListener('click',()=>{afterList=drawArea;$('fList').click()});
+$('dNo').addEventListener('click',()=>{if(pend)setPhoto('')});
+$('dClose').addEventListener('click',()=>$('dlg').close());
+
+/* ---------- Proyección ---------- */
+let slides=[],cur=0,rev=0;
+const initials=n=>n.trim().split(/\s+/).slice(0,2).map(s=>s[0]||'').join('').toUpperCase()||'?';
+function build(){slides=[{t:'cover'},...S.awards.map((a,i)=>({t:'award',i})),{t:'end'}]}
+function snow(){let h='';for(let i=0;i<46;i++){const s=4+Math.random()*9;h+=`<span class="flake${i%7?'':' g'}" style="left:${Math.random()*100}vw;width:${s}px;height:${s}px;--dx:${(Math.random()*12-6).toFixed(1)}vw;animation-duration:${(9+Math.random()*10).toFixed(1)}s;animation-delay:-${(Math.random()*18).toFixed(1)}s;opacity:${(.5+Math.random()*.5).toFixed(2)}"></span>`}$('snow').innerHTML=h}
+function show(){
+ const s=slides[cur],G=`<div class="garl">${garland(7,70)}</div>`;let h='';
+ if(s.t==='cover')h=`<div class="slide cover">${G}<div class="deco" style="left:4vw;bottom:4vh;width:16vh">${TREE}</div><div class="deco" style="right:5vw;bottom:5vh;width:15vh">${GIFT}</div><div class="deco" style="right:8vw;top:18vh;width:13vh">${MEDAL}</div>
+  <div class="blob" style="padding:7vh 8vw"><h1>${esc(S.title)}</h1><div class="ribbon">${esc(S.edition)}</div></div></div>`;
+ else if(s.t==='end')h=`<div class="slide cover">${G}<div class="deco" style="left:5vw;bottom:5vh;width:15vh">${GIFT}</div><div class="deco" style="right:4vw;bottom:4vh;width:16vh">${TREE}</div>
+  <div class="blob"><h1>¡Feliz Navidad!</h1><p>Muchas gracias… y hasta el año que viene</p></div></div>`;
+ else if(isPod(S.awards[s.i])){const a=S.awards[s.i],k=+rev,c=k?a.places[k-1]:null;
+  h=`<div class="slide award${k?' rev pod':''}${a.name.length>24?' long':''}">${G}<div class="deco" style="right:3vw;bottom:3vh;width:12vh">${MEDAL}</div>
+  <div class="blob"><small>Premio ${s.i+1} de ${S.awards.length}</small><h1>${esc(a.name)}</h1><p>${esc(a.sub)}</p></div>
+  ${k?`<div class="podbig${c.photo?'':' nop'}"><div class="plab" style="background:${PCOL[k-1]}">${PLAB[k-1]}</div>${c.photo?`<img alt="" src="${esc(c.photo)}">`:''}<div class="pname">${esc(shown(c.name)||(c.photo?'':'¿?'))}</div></div>
+  <div class="podprev">${a.places.slice(0,k-1).map((q,i)=>`<div><b style="background:${PCOL[i]}">${i?'2.º':'3.º'}</b>${q.photo?`<img alt="" src="${esc(q.photo)}">`:''}<span>${esc(shown(q.name))}</span></div>`).join('')}</div>`:''}
+  <div class="cue">Y el podio es…</div></div>`}
+ else{const a=S.awards[s.i],n=a.winners.length,pw=n>=3?'26vh':n===2?'29vh':'31vh';
+  const hasN=!rev&&(a.noms||'').trim();
+  h=`<div class="slide award${rev?' rev':''}${hasN?' hasn':''}${a.name.length>24?' long':''}" style="--pw:${pw}">${G}<div class="deco" style="left:3vw;bottom:3vh;width:14vh">${HOLLY}</div><div class="deco" style="right:3vw;bottom:3vh;width:12vh">${MEDAL}</div>
+  <div class="blob"><small>Premio ${s.i+1} de ${S.awards.length}</small><h1>${esc(a.name)}</h1><p>${esc(a.sub)}</p></div>
+  <div class="wins">${rev?a.winners.map(w=>`<figure class="pol"><div class="im">${w.photo?`<img alt="" src="${esc(w.photo)}">`:`<span>${esc(initials(shown(w.name)))}</span>`}</div><figcaption>${esc(shown(w.name)||'¿?')}</figcaption></figure>`).join(''):''}</div>
+  ${!rev&&(a.noms||'').trim()?`<div class="noms"><b>Nominados</b>${a.noms.split(',').map(x=>x.trim()).filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:''}
+  <div class="cue">Y el premio es para…</div></div>`}
+ $('stage').innerHTML=h;
+}
+function next(){const s=slides[cur];if(s.t==='award'){const m=maxRev(S.awards[s.i]);if(rev<m){rev++;show();if(rev===m)boom();return}}if(cur<slides.length-1){cur++;rev=0;show()}}
+function prev(){if(rev>0){rev--;show();return}if(cur>0){cur--;rev=slides[cur].t==='award'?maxRev(S.awards[slides[cur].i]):0;show()}}
+function play(at){build();cur=at||0;rev=0;snow();$('show').classList.add('on');document.body.style.overflow='hidden';show();fs(true)}
+function stop(){$('show').classList.remove('on');document.body.style.overflow='';try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}}
+function fs(on){try{if(on&&!document.fullscreenElement)document.documentElement.requestFullscreen().catch(()=>{});else if(!on&&document.fullscreenElement)document.exitFullscreen()}catch(e){}}
+$('bPlay').addEventListener('click',()=>play(0));
+$('hNext').addEventListener('click',next);$('hPrev').addEventListener('click',prev);$('hExit').addEventListener('click',stop);
+$('hFs').addEventListener('click',()=>fs(!document.fullscreenElement));
+$('stage').addEventListener('click',next);
+addEventListener('keydown',e=>{if(!$('show').classList.contains('on'))return;
+ if(['ArrowRight',' ','PageDown','Enter'].includes(e.key)){e.preventDefault();next()}
+ else if(['ArrowLeft','PageUp','Backspace'].includes(e.key)){e.preventDefault();prev()}
+ else if(e.key==='Escape')stop();else if(e.key==='f'||e.key==='F')fs(!document.fullscreenElement)});
+
+/* confeti */
+const fx=$('fx');let parts=[],raf=0;
+function boom(){
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const W=fx.width=fx.clientWidth,H=fx.height=fx.clientHeight,cols=['#c8102e','#f2b632','#0f6b45','#ffffff','#3a86c8'];
+ for(let i=0;i<220;i++){const left=i%2===0;parts.push({x:left?0:W,y:H*.75,vx:(left?1:-1)*(4+Math.random()*10),vy:-(9+Math.random()*12),r:Math.random()*6.3,vr:Math.random()*.3-.15,w:6+Math.random()*8,h:4+Math.random()*6,c:cols[i%5],l:0})}
+ if(!raf)raf=requestAnimationFrame(tick);
+}
+function tick(){
+ const x=fx.getContext('2d');x.clearRect(0,0,fx.width,fx.height);
+ parts=parts.filter(p=>p.y<fx.height+20&&p.l<400);
+ for(const p of parts){p.vy+=.32;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;p.l++;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.w/2,-p.h/2,p.w,p.h);x.restore()}
+ raf=parts.length?requestAnimationFrame(tick):0;
+}
+
+/* ---------- Diplomas ---------- */
+const dipList=()=>S.awards.flatMap(a=>{const l=isPod(a)?a.places.map((w,i)=>({a,w,pl:PLAB[i]})).filter(x=>x.w.name.trim()).reverse():a.winners.filter(w=>w.name.trim()).map(w=>({a,w}));return l.length?l:[{a,w:{name:''}}]});
+function diplomas(){
+ const list=dipList();
+ $('print').innerHTML=list.map(({a,w,pl})=>`<section class="dip grid"><div class="dg">${garland(7,60)}</div><div class="holly">${HOLLY}</div><div class="medal">${MEDAL}</div>
+  <div class="dblob"><div class="kick">${esc(S.title)} · ${esc(S.edition)}</div><h2 class="${a.name.length>24?'lg':''}">${esc(a.name)}</h2>${a.sub?`<div class="sub">${esc(a.sub)}</div>`:''}</div>
+  ${w.name.trim()?`<div class="dname">${pl?esc(pl)+': ':''}${esc(shown(w.name))}</div>`:''}
+  <div class="foot"><span>${esc(S.footer)}</span></div></section>`).join('');
+ return list.length;
+}
+const svgImg=svg=>new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" '))});
+function wrap(x,t,max){const ws=String(t).split(/\s+/),L=[];let c='';for(const w of ws){const n=c?c+' '+w:w;if(c&&x.measureText(n).width>max){L.push(c);c=w}else c=n}if(c)L.push(c);return L}
+async function dipCanvas(d,art){
+ const W=1754,H=1240,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+ const DISP='"Luckiest Guy","Arial Black",Impact,sans-serif',TXT='Nunito,"Segoe UI",Arial,sans-serif';
+ x.fillStyle='#fbf3e4';x.fillRect(0,0,W,H);x.strokeStyle='#efdfc2';x.lineWidth=2;x.beginPath();
+ for(let i=0;i<=W;i+=46){x.moveTo(i,0);x.lineTo(i,H)}for(let i=0;i<=H;i+=46){x.moveTo(0,i);x.lineTo(W,i)}x.stroke();
+ x.drawImage(art.g,0,0,W,140);x.drawImage(art.h,70,H-210,210,158);x.drawImage(art.m,W-250,H-290,180,234);
+ const has=d.w.name.trim(),cy=has?540:600;x.textAlign='center';x.textBaseline='middle';
+ let fs=150,tl;for(const f of[150,128,108,92,78]){fs=f;x.font=`${f}px ${DISP}`;tl=wrap(x,d.a.name.toUpperCase(),1080);if(tl.length<=2)break}
+ x.font=`700 44px ${TXT}`;const sl=d.a.sub?wrap(x,d.a.sub,1000).slice(0,3):[];
+ const th=tl.length*fs*1.02,sh=sl.length*56,tot=48+th+(sl.length?20+sh:0);
+ x.fillStyle='#f7d98b';x.beginPath();x.ellipse(W/2,cy,700,Math.max(250,tot/2+110),-.02,0,Math.PI*2);x.fill();
+ let y=cy-tot/2;x.fillStyle='#c8102e';x.font=`900 32px ${TXT}`;x.fillText(`${S.title} · ${S.edition}`,W/2,y+16);y+=48;
+ x.fillStyle='#1d1a16';x.font=`${fs}px ${DISP}`;for(const l of tl){x.fillText(l,W/2,y+fs*.56);y+=fs*1.02}
+ if(sl.length){y+=20;x.font=`700 44px ${TXT}`;for(const l of sl){x.fillText(l,W/2,y+28);y+=56}}
+ if(has){const t=((d.pl?d.pl+': ':'')+shown(d.w.name)).toUpperCase();let nf=84;x.font=`${nf}px ${DISP}`;while(x.measureText(t).width>1080&&nf>40){nf-=4;x.font=`${nf}px ${DISP}`}
+  const w=x.measureText(t).width+150,h=nf*1.6,ry=Math.min(H-250,cy+Math.max(250,tot/2+110)+40),x0=W/2-w/2;
+  x.fillStyle='#c8102e';x.beginPath();x.moveTo(x0,ry);x.lineTo(x0+w,ry);x.lineTo(x0+w-34,ry+h/2);x.lineTo(x0+w,ry+h);x.lineTo(x0,ry+h);x.lineTo(x0+34,ry+h/2);x.closePath();x.fill();
+  x.fillStyle='#fff';x.fillText(t,W/2,ry+h*.56)}
+ x.fillStyle='#6b5f50';x.font=`700 26px ${TXT}`;x.fillText(S.footer||'',W/2,H-60);
+ return c;
+}
+async function loadJsPDF(){if(window.jspdf&&window.jspdf.jsPDF)return true;try{await loadScript('jspdf.umd.min.js')}catch(e){try{await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js')}catch(e2){}}return!!(window.jspdf&&window.jspdf.jsPDF)}
+$('bPrint').addEventListener('click',async e=>{
+ const b=e.currentTarget,old=b.textContent;b.disabled=true;b.textContent='Generando PDF…';
+ try{
+  if(!await loadJsPDF()){diplomas();if(inFrame)msg('No se ha podido cargar el generador de PDF. Recarga la página.');else window.print();return}
+  try{await Promise.all([document.fonts.load('100px "Luckiest Guy"'),document.fonts.load('700 40px Nunito'),document.fonts.load('900 40px Nunito')])}catch(_){}
+  const art={g:await svgImg(garland(7,60)),h:await svgImg(HOLLY),m:await svgImg(MEDAL)};
+  const doc=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'}),list=dipList();
+  for(let i=0;i<list.length;i++){if(i)doc.addPage('a4','landscape');const c=await dipCanvas(list[i],art);doc.addImage(c.toDataURL('image/jpeg',.92),'JPEG',0,0,297,210)}
+  const name=('Diplomas '+(S.title||'premios')).replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim()+'.pdf';
+  if(await saveFile(name,doc.output('blob')))msg('PDF de diplomas guardado: '+list.length+' páginas.');
+ }catch(err){msg('No se ha podido generar el PDF'+(err&&err.message?': '+err.message:'')+'.')}
+ finally{b.disabled=false;b.textContent=old}
+});
+
+/* ---------- Arranque ---------- */
+const boot=d=>{if(d&&Array.isArray(d.awards)){S=d;norm()}render();renderRos();
+ IDB.get('state').then(v=>{if(v&&Array.isArray(v.awards)&&(!hadLS||(v.t||0)>(S.t||0))){S=v;norm();mig();render();renderRos()}},()=>{idbOk=false})};
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(null);
+window.claude?.hot?.snapshot?.(()=>S);
+}
+</script>
+</body>
+</html>
