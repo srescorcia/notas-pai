@@ -127,14 +127,13 @@ details#clase summary{cursor:pointer;font-weight:800;min-height:32px}
 .podprev div{font-size:clamp(16px,2.6vh,30px)}.podprev img{max-height:13vh}
 details.more{border-top:1px dashed #e3d3b5;padding-top:6px}details.more summary{cursor:pointer;font-size:14px;font-weight:800;color:var(--soft);min-height:32px}
 details.more>div{margin-top:6px}
-@media (prefers-reduced-motion:reduce){.cue{animation:none}}
 .solo .cue{display:none}
 .cue2{position:absolute;top:0;left:50%;z-index:6;white-space:nowrap;background:var(--red);color:#fff;font-family:var(--disp);text-transform:uppercase;font-size:clamp(20px,3.6vw,58px);padding:.3em .9em .15em;border-radius:.3em;box-shadow:0 .8vh 2vh #0003;transform:translateX(-50%) rotate(-4deg);animation:cuep 1s ease-in-out infinite alternate}
 @keyframes cuep{to{transform:translateX(-50%) rotate(-4deg) scale(1.07)}}
 .pol.mys .im{background:var(--blob);align-items:end}.pol.mys .im span{font-size:calc(var(--pw,40vh) * .7)}
 .pol.mys{animation:pop .6s cubic-bezier(.3,1.6,.5,1) both,wob 1.4s ease-in-out .6s infinite alternate}
 @keyframes wob{from{rotate:-2deg}to{rotate:2deg}}
-.pol.flip{animation:flip .7s cubic-bezier(.3,1.5,.5,1) both}
+.pol.flip{animation:pop .8s cubic-bezier(.3,1.6,.5,1) both}
 @keyframes flip{from{transform:perspective(1200px) rotateY(92deg) scale(1.08)}}
 .slide.cover{background-color:var(--red);background-image:linear-gradient(#ffffff12 1px,transparent 1px),linear-gradient(90deg,#ffffff12 1px,transparent 1px);background-size:32px 32px}
 .cover .blob{padding:7vh 7vw;box-shadow:0 2vh 5vh #0003}
@@ -147,7 +146,6 @@ details.more>div{margin-top:6px}
 .cph::before{content:"";position:absolute;top:-2.2vh;left:50%;width:16vh;height:4.4vh;margin-left:-8vh;background:#f2b632dd;transform:rotate(-3deg)}
 .endp .cph{transform:rotate(-1.5deg);padding:1.6vh;margin-top:6vh}.endp .cph img{max-width:84vw;max-height:74vh}
 .cph i{position:absolute;right:-4vh;bottom:-3vh;width:14vh}
-@media (prefers-reduced-motion:reduce){.cue2,.pol.mys,.pol.flip,.cph{animation:none}}
 .chk{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
 input[type=checkbox]{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--green)}
 .long .blob h1{font-size:clamp(36px,5.6vw,92px)}
@@ -155,7 +153,11 @@ input[type=checkbox]{width:22px;height:22px;min-height:0;flex:none;accent-color:
 .noms{display:flex;flex-wrap:wrap;gap:1.5vw;justify-content:center;align-items:center;margin-top:4vh;z-index:3;position:relative}
 .noms b{font-size:clamp(18px,2.4vw,34px);width:100%;color:var(--green)}
 .noms span{background:var(--red);color:#fff;font-family:var(--disp);font-size:clamp(22px,3.2vw,48px);padding:.3em .9em .15em;border-radius:999px;animation:pop .6s both}
-@media (prefers-reduced-motion:reduce){.flake{display:none}.pol,.blob{animation:none;transition:none}}
+.wtag{position:absolute;top:-3.4vh;left:50%;transform:translateX(-50%) rotate(-3deg);z-index:2;white-space:nowrap;background:var(--gold);color:#fff;font-family:var(--disp);text-transform:uppercase;font-size:clamp(18px,3.2vh,42px);padding:.25em 1em .12em;border-radius:999px;text-shadow:0 2px 0 #0003;box-shadow:0 .6vh 1.5vh #0003}
+.pol.flip::before{display:none}
+.podbig.first.nop .pname{font-size:clamp(60px,22vh,300px);animation:pulse 1s ease-in-out .7s infinite alternate}
+.podsus{position:relative;z-index:3;margin-top:5vh;display:flex;flex-direction:column;align-items:center;gap:3vh}.podsus .cue2{position:static;transform:rotate(-4deg);animation:pulse 1s ease-in-out infinite alternate}
+.podsus .q{font-family:var(--disp);font-size:30vh;line-height:1;color:var(--red);background:var(--blob);width:38vh;height:38vh;border-radius:50%;display:grid;place-items:center;animation:pop .6s cubic-bezier(.3,1.6,.5,1) both,wob 1.4s ease-in-out .6s infinite alternate}
 
 /* ---------- Diplomas ---------- */
 #print{display:none}
@@ -274,7 +276,7 @@ const findR=n=>{const k=key(n);return k?S.roster.find(r=>key(r.name)===k):null};
 function upsert(n,photo){const m=findR(n);if(m)m.photo=photo;else S.roster.push({name:n,photo})}
 const isPod=a=>a.type==='podio';
 const shown=n=>{n=String(n||'').trim();const i=n.indexOf(',');return i>0?n.slice(i+1).trim()+' '+n.slice(0,i).trim():n};
-const maxRev=a=>isPod(a)?3:2;
+const maxRev=a=>isPod(a)?4:2;
 const PLAB=['Tercer premio','Segundo premio','Primer premio'],PCOL=['#c77b30','#8f9aa3','#f2b632'];
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -555,17 +557,17 @@ function show(){
  else if(s.t==='end'&&S.endImg)h=`<div class="slide cover endp">${G}<figure class="cph"><img alt="" src="${esc(S.endImg)}"><i>${HOLLY}</i></figure></div>`;
  else if(s.t==='end')h=`<div class="slide cover">${G}<div class="deco" style="left:3vw;bottom:3vh;width:18vh">${GIFT}</div><div class="deco" style="right:2vw;bottom:2vh;width:22vh">${TREE}</div><div class="deco" style="right:8vw;top:17vh;width:12vh">${MEDAL}</div>
   <div class="blob"><h1>¡Feliz Navidad!</h1><p>Muchas gracias… y hasta el año que viene</p></div></div>`;
- else if(isPod(S.awards[s.i])){const a=S.awards[s.i],k=+rev,c=k?a.places[k-1]:null;
+ else if(isPod(S.awards[s.i])){const a=S.awards[s.i],k=+rev,sus=k===3,pi=k===4?2:k-1,c=k&&!sus?a.places[pi]:null;
   h=`<div class="slide award${k?' rev pod':''}${a.name.length>24?' long':''}">${G}<div class="deco" style="right:3vw;bottom:3vh;width:12vh">${MEDAL}</div>
   <div class="blob"><small>Premio ${s.i+1} de ${S.awards.length}</small><h1>${esc(a.name)}</h1><p>${esc(a.sub)}</p></div>
-  ${k?`<div class="podbig${c.photo?'':' nop'}"><div class="plab" style="background:${PCOL[k-1]}">${PLAB[k-1]}</div>${c.photo?`<img alt="" src="${esc(c.photo)}">`:''}<div class="pname">${esc(shown(c.name)||(c.photo?'':'¿?'))}</div></div>
-  <div class="podprev">${a.places.slice(0,k-1).map((q,i)=>`<div><b style="background:${PCOL[i]}">${i?'2.º':'3.º'}</b>${q.photo?`<img alt="" src="${esc(q.photo)}">`:''}<span>${esc(shown(q.name))}</span></div>`).join('')}</div>`:''}
+  ${sus?`<div class="podsus"><div class="cue2">Y el primer premio es para…</div><div class="q">?</div></div>`:''}${k?`${c?`<div class="podbig${c.photo?'':' nop'}${pi===2?' first':''}"><div class="plab" style="background:${PCOL[pi]}">${PLAB[pi]}</div>${c.photo?`<img alt="" src="${esc(c.photo)}">`:''}<div class="pname">${esc(shown(c.name)||(c.photo?'':'¿?'))}</div></div>`:''}
+  <div class="podprev">${a.places.slice(0,Math.min(k-1,2)).map((q,i)=>`<div><b style="background:${PCOL[i]}">${i?'2.º':'3.º'}</b>${q.photo?`<img alt="" src="${esc(q.photo)}">`:''}<span>${esc(shown(q.name))}</span></div>`).join('')}</div>`:''}
   <div class="cue">Y el podio es…</div></div>`}
  else{const a=S.awards[s.i],n=a.winners.length,pw=n>=3?'26vh':n===2?'29vh':'31vh';
   const hasN=!rev&&(a.noms||'').trim();
   h=`<div class="slide award solo${rev?' rev':''}${rev===1?' sus':''}${hasN?' hasn':''}${a.name.length>24?' long':''}" style="--pw:${pw}">${G}<div class="deco" style="left:3vw;bottom:3vh;width:14vh">${HOLLY}</div><div class="deco" style="right:3vw;bottom:3vh;width:12vh">${MEDAL}</div>
   <div class="blob"><small>Premio ${s.i+1} de ${S.awards.length}</small><h1>${esc(a.name)}</h1><p>${esc(a.sub)}</p></div>
-  <div class="wins">${rev===1?`<div class="cue2">Y el premio es para…</div>`+a.winners.map(()=>`<figure class="pol mys"><div class="im"><span>?</span></div><figcaption>¿Quién será?</figcaption></figure>`).join(''):''}${rev>=2?a.winners.map(w=>`<figure class="pol flip"><div class="im">${w.photo?`<img alt="" src="${esc(w.photo)}">`:`<span>${esc(initials(shown(w.name)))}</span>`}</div><figcaption>${esc(shown(w.name)||'¿?')}</figcaption></figure>`).join(''):''}</div>
+  <div class="wins">${rev===1?`<div class="cue2">Y el premio es para…</div>`+a.winners.map(()=>`<figure class="pol mys"><div class="im"><span>?</span></div><figcaption>¿Quién será?</figcaption></figure>`).join(''):''}${rev>=2?a.winners.map(w=>`<figure class="pol flip"><div class="wtag">¡Premio!</div><div class="im">${w.photo?`<img alt="" src="${esc(w.photo)}">`:`<span>${esc(initials(shown(w.name)))}</span>`}</div><figcaption>${esc(shown(w.name)||'¿?')}</figcaption></figure>`).join(''):''}</div>
   ${!rev&&(a.noms||'').trim()?`<div class="noms"><b>Nominados</b>${a.noms.split(',').map(x=>x.trim()).filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:''}
   </div>`}
  $('stage').innerHTML=h;
@@ -587,7 +589,6 @@ addEventListener('keydown',e=>{if(!$('show').classList.contains('on'))return;
 /* confeti */
 const fx=$('fx');let parts=[],raf=0;
 function boom(){
- if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  const W=fx.width=fx.clientWidth,H=fx.height=fx.clientHeight,cols=['#c8102e','#f2b632','#0f6b45','#ffffff','#3a86c8'];
  for(let i=0;i<220;i++){const left=i%2===0;parts.push({x:left?0:W,y:H*.75,vx:(left?1:-1)*(4+Math.random()*10),vy:-(9+Math.random()*12),r:Math.random()*6.3,vr:Math.random()*.3-.15,w:6+Math.random()*8,h:4+Math.random()*6,c:cols[i%5],l:0})}
  if(!raf)raf=requestAnimationFrame(tick);
